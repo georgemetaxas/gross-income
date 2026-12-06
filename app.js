@@ -1329,7 +1329,30 @@
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function errText(e) { return (e && (e.message || e.error_description)) || 'Something blocked the pipes. Try again.'; }
+  // Supabase down (paused, restarting, offline) shows up as a 5xx, a failed fetch or a
+  // blank message. Say so plainly instead of leaving a dead button.
+  const SERVER_DOWN = 'Poop Pool\'s server isn\'t answering. Give it a minute and try again.';
+  function errText(e) {
+    if (!e) return 'Something blocked the pipes. Try again.';
+    const m = e.message || e.error_description || '';
+    if (e.status >= 500 || /retryable|failed to fetch|load failed|network|timed out|not valid JSON|unexpected token|^\{\}$/i.test(e.name + ' ' + m)) return SERVER_DOWN;
+    return m || 'Something blocked the pipes. Try again.';
+  }
+
+  // Rejects after ms, so a call to a server that never answers can't hang a button forever
+  function withTimeout(promise, ms) {
+    let t;
+    return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(SERVER_DOWN)), ms); })])
+      .finally(() => clearTimeout(t));
+  }
+
+  // Every Supabase request gives up after 15s instead of waiting on a dead server
+  function timedFetch(url, opts = {}) {
+    if (opts.signal || !window.AbortController) return fetch(url, opts);
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 15000);
+    return fetch(url, Object.assign({}, opts, { signal: c.signal })).finally(() => clearTimeout(t));
+  }
 
   function inviteLink(code) { return location.origin + location.pathname + '?pool=' + code; }
 
@@ -1864,14 +1887,19 @@
       // Desktop keeps the focus so the code can be typed or pasted straight in.
       if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.getElementById('poolCode').focus();
       else if (document.activeElement) document.activeElement.blur();
-      const captchaToken = await captcha.get();
-      const { error } = await pool.sb.auth.signInWithOtp({
-        email, options: { emailRedirectTo: location.origin + location.pathname, captchaToken },
-      });
+      let error;
+      try {
+        const captchaToken = await captcha.get();
+        ({ error } = await withTimeout(pool.sb.auth.signInWithOtp({
+          email, options: { emailRedirectTo: location.origin + location.pathname, captchaToken },
+        }), 25000));
+      } catch (e) { error = e; }
       captcha.used();
       if (error) {
+        // Back to the email box with the reason showing, never a dead button
         pool.view = Object.assign({}, from, { email }); renderPool();
         if (/captcha/i.test(error.message || '')) throw new Error('We couldn\'t check you\'re a human. Give it a sec and try again.');
+        if (error.status === 429 || /rate limit|security purposes/i.test(error.message || '')) throw new Error('Too many codes asked for. Wait a minute, then try again.');
         throw error;
       }
       pool.view.sending = false;
@@ -2061,8 +2089,9 @@
     pool.msg = '';
     try {
       // A tap on the saved board can land before Supabase has loaded
-      if (!LOCAL_ACTS.has(el.dataset.act) && !pool.sb && !(await sbReady)) throw new Error('Poop Pool is offline right now.');
-      if (poolRefresh) await poolRefresh.catch(() => {});
+      if (!LOCAL_ACTS.has(el.dataset.act) && !pool.sb && !(await withTimeout(sbReady, 10000).catch(() => false))) throw new Error('Poop Pool is offline right now.');
+      // Don't let a stuck refresh (e.g. Supabase down) block the tap for more than a few seconds
+      if (poolRefresh) await Promise.race([poolRefresh.catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
       const r = await actions[el.dataset.act](el, root);
       if (r !== 'done') renderPool();
     } catch (err) {
@@ -2209,7 +2238,7 @@
     s.integrity = SUPABASE_JS_SRI;
     s.crossOrigin = 'anonymous';
     s.onload = async () => {
-      pool.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      pool.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: timedFetch } });
       sbReadyResolve(true);
       // Only re-render when the signed-in person actually changes (e.g. arriving from a
       // magic link). Deferred because awaiting Supabase calls inside this callback deadlocks.
