@@ -1244,10 +1244,10 @@
   const SUPABASE_URL = 'https://pngsoygqbvhlfkzdghtr.supabase.co';
   // Publishable key: meant to ship in browser code. Access is enforced by row level security.
   const SUPABASE_KEY = 'sb_publishable_VfI274ud8nqxAFZvKzquwQ_qChku-Bu';
-  const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+  const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
   // Hash of that exact file, so a tampered CDN copy is refused instead of run.
   // Update it with the version: curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
-  const SUPABASE_JS_SRI = 'sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o';
+  const SUPABASE_JS_SRI = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
   // Cloudflare Turnstile: a mostly invisible "are you a human" check before we send a
   // login email, so bots can't use the form to spam inboxes. Supabase checks the token
   // (Authentication → Attack Protection → CAPTCHA). Empty turns it off.

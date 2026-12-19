@@ -4,7 +4,7 @@
 // entitlements row; every later change to the subscription (renewal, cancel,
 // failed card) updates its status and expires_at. Setup: ../../README.md ("Golden Throne").
 import Stripe from 'npm:stripe@17.7.0';
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 // Live keys, plus optional test-mode keys so Stripe test checkouts work on previews
 // against the same database (STRIPE_TEST_SECRET_KEY / STRIPE_TEST_WEBHOOK_SECRET).
@@ -41,6 +41,13 @@ Deno.serve(async (req) => {
     try { event = await live.webhooks.constructEventAsync(body, sig, secret, undefined, crypto); break; } catch { /* try the next one */ }
   }
   if (!event) return new Response('Bad signature', { status: 400 });
+  // Previews and the live site share one database, so a test-mode checkout (card 4242)
+  // would write a real Golden Throne unlock. Ignore test events unless a test session
+  // is switched on on purpose: supabase secrets set ALLOW_STRIPE_TEST_EVENTS=1 (unset after).
+  if (!event.livemode && Deno.env.get('ALLOW_STRIPE_TEST_EVENTS') !== '1') {
+    console.warn('Ignored test-mode event', event.type, event.id);
+    return new Response('Test mode off');
+  }
   const stripe = event.livemode ? live : test;
   if (!stripe) return new Response('No test key', { status: 500 });
 

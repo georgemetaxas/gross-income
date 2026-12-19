@@ -64,16 +64,21 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 -- 6 characters, no easily-confused letters or digits.
+-- Bytes come from gen_random_uuid() (a secure random source), not random(), which is
+-- predictable and would let someone guess the next invite codes.
 create or replace function public.new_invite_code()
 returns text language plpgsql volatile set search_path = public as $$
 declare
   alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   code text;
+  b bytea;
 begin
   loop
     code := '';
+    b := uuid_send(gen_random_uuid());
     for i in 1..6 loop
-      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+      -- skip the uuid's version/variant bytes (6 and 8), which aren't random
+      code := code || substr(alphabet, 1 + get_byte(b, (array[0,1,2,3,4,10])[i]) % length(alphabet), 1);
     end loop;
     exit when not exists (select 1 from pools where invite_code = code);
   end loop;
