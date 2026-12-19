@@ -4,7 +4,7 @@
 // portal session for the signed-in person's stored stripe_customer_id instead.
 // Setup: ../../README.md ("Golden Throne"). Needs the Stripe key's "Customer portal: Write".
 import Stripe from 'npm:stripe@17.7.0';
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const live = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!);
 const testKey = Deno.env.get('STRIPE_TEST_SECRET_KEY');

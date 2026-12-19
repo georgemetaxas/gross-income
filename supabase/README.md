@@ -25,7 +25,7 @@ The leaderboard runs on Supabase. The site itself stays static.
 - **Login CAPTCHA:** the app runs a Cloudflare Turnstile check (widget "Gross Income login", hostnames `grossincome.com.au` and `gross-income.pages.dev`, which covers previews) before asking for a login email. Site key is `TURNSTILE_SITEKEY` in `app.js`. Supabase checks the token once it's switched on: Authentication → Attack Protection → Enable CAPTCHA, provider Turnstile, paste the widget's secret key. Turn it on only after the app sends tokens, or every login fails.
 - **Delete my account** (profile sheet) calls `delete_my_account()`, which deletes the `auth.users` row; the cascades remove the profile, sessions, pool spots and entitlements. Owned pools pass to the next mate. Any new table holding personal data needs `on delete cascade` to `auth.users` too.
 - `_headers` sets a Content-Security-Policy. A new outside service (ads, analytics, another CDN) won't load until its host is added there.
-- `supabase-js` loads with an integrity hash (`SUPABASE_JS_SRI` in `app.js`, and in `stats.html`). Bumping the version means updating the hash too.
+- `supabase-js` loads with an integrity hash (`SUPABASE_JS_SRI` in `app.js`, and in `stats.html`). Bumping the version means updating the hash too, the version in the `script-src` path in `_headers` (the CSP only allows that exact supabase-js folder on jsDelivr), and the `npm:@supabase/supabase-js@…` imports in both functions. Pick a release that's at least a week old.
 
 ## Privacy
 
@@ -66,11 +66,11 @@ How it fits together:
    supabase functions deploy stripe-webhook --no-verify-jwt
    supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_...
    # ONLY while testing a checkout on a preview, then unset it again:
-   supabase secrets set STRIPE_TEST_SECRET_KEY=sk_test_... STRIPE_TEST_WEBHOOK_SECRET=whsec_...
-   supabase secrets unset STRIPE_TEST_WEBHOOK_SECRET
+   supabase secrets set STRIPE_TEST_SECRET_KEY=sk_test_... STRIPE_TEST_WEBHOOK_SECRET=whsec_... ALLOW_STRIPE_TEST_EVENTS=1
+   supabase secrets unset STRIPE_TEST_WEBHOOK_SECRET ALLOW_STRIPE_TEST_EVENTS
    supabase functions deploy billing-portal
    ```
-   ⚠️ Previews and the live site share one database. While `STRIPE_TEST_WEBHOOK_SECRET` is set, a test-mode checkout (card 4242) writes a real Golden Throne row, and the old test Payment Links are in this public repo's history. Removed 12 Nov 2026; keep it unset outside a test session.
+   ⚠️ Previews and the live site share one database. While `STRIPE_TEST_WEBHOOK_SECRET` is set, a test-mode checkout (card 4242) writes a real Golden Throne row, and the old test Payment Links are in this public repo's history. Removed 12 Nov 2026; keep it unset outside a test session. Since Dec 2026 the webhook also ignores every test-mode event unless `ALLOW_STRIPE_TEST_EVENTS=1` is set, so a forgotten test secret can't hand out free unlocks.
 
    `STRIPE_SECRET_KEY` can be a restricted key (`rk_live_…`) with only **Subscriptions: Read** (webhook) and **Customer portal: Write** (billing-portal).
 
