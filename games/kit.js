@@ -812,9 +812,9 @@
     c.drawImage(s, -size / 2, o.foot ? -size * 0.93 : -size / 2, size, size);
     c.restore();
   }
-  // A picture as an <img> tag, for buttons, labels and screens. draw = a name from art, or a function.
+  // A picture as a data: address, drawn once and kept. draw = a name from art, or a function (give it a key).
   const pics = new Map();
-  function pic(draw, size, o, key) {
+  function src(draw, size, o, key) {
     const id = (typeof draw === 'string' ? draw : key || draw.name) + size + JSON.stringify(o || 0);
     let url = pics.get(id);
     if (!url) {
@@ -822,8 +822,10 @@
       url = spr(size * Math.min(3, Math.max(2, window.devicePixelRatio || 1)), fn, { bold: size < 40 ? 1.35 : 1 }).toDataURL();
       pics.set(id, url);
     }
-    return `<img class="gik-i" src="${url}" width="${size}" height="${size}" alt="">`;
+    return url;
   }
+  // The same as an <img> tag, for buttons, labels and screens
+  const pic = (draw, size, o, key) => `<img class="gik-i" src="${src(draw, size, o, key)}" width="${size}" height="${size}" alt="">`;
   // Chunky outlined lettering
   function words(c, text, x, y, size, fill, o) {
     o = o || {};
@@ -885,6 +887,7 @@
       freeze(s) { if (!still) stop = Math.max(stop, s); },
       // Moves everything on. Returns how much time the game itself should use (none during a freeze).
       step(dt) {
+        dt = Math.max(0, dt); // the first frame can be stamped a hair before the loop was started
         if (shake > 0) shake = shake < 0.1 ? 0 : shake * Math.pow(0.0009, dt);
         for (const b of bits) {
           b.life -= dt;
@@ -900,7 +903,7 @@
       shove(c) { if (shake) c.translate(rand() * shake, rand() * shake); },
       draw(c) {
         for (const b of bits) {
-          const p = 1 - b.life / b.max, fade = Math.min(1, b.life / b.max * 3), r = b.r;
+          const p = Math.max(0, 1 - b.life / b.max), fade = Math.min(1, b.life / b.max * 3), r = b.r;
           c.save();
           c.globalAlpha *= fade;
           c.translate(b.x, b.y);
@@ -1111,7 +1114,7 @@
 
   window.GIKit = {
     v: V, still, TAU, rnd, rand, pick, clamp, lerp, ease, clock, load, save, buzz,
-    OUT, DARK, TONES, PARTY, sound, art, at, spr, stamp, pic, words, tiles, vignette, fx: makeFx, ui,
+    OUT, DARK, TONES, PARTY, sound, art, at, spr, stamp, src, pic, words, tiles, vignette, fx: makeFx, ui,
     _sounds: SOUNDS, _level: level,
   };
 })();
