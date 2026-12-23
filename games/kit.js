@@ -910,7 +910,9 @@
           c.lineJoin = c.lineCap = 'round';
           c.strokeStyle = OUT; c.fillStyle = b.col; c.lineWidth = r * 0.36;
           if (b.kind === 'say') {
-            const k = still ? 1 : p < 0.16 ? ease.back(p / 0.16) : 1;
+            // Pops in, then shrinks away: fading would show the outlines through each other
+            const k = still ? 1 : p < 0.16 ? ease.back(p / 0.16) : Math.min(1, b.life / 0.14);
+            c.globalAlpha /= fade || 1;
             if (b.rot) c.rotate(b.rot);
             c.scale(k, k);
             words(c, b.text, 0, 0, r, b.col);
