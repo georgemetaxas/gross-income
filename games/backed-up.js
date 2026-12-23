@@ -148,7 +148,9 @@
     for (const d of ['M16 28 Q90 70 176 178', 'M178 22 Q104 90 20 172', 'M8 112 Q100 128 194 92', 'M96 6 Q84 90 116 196']) { line(c, d, OUT, 31); line(c, d, '#A87B45', 17); line(c, d, '#C99A5E', 5, 0.7); }
     ink(c, 'M100 52 Q152 48 156 100 Q154 152 100 152 Q46 152 44 100 Q48 50 100 52 Z', ['#C0905A', '#7C5529'], 50, 152, 8);
     for (const [x, y, r] of [[166, 34, -0.6], [24, 158, 0.5], [40, 44, 0.8]]) { c.save(); c.translate(x, y); c.rotate(r); ink(c, 'M-22 0 Q0 -20 24 0 Q0 18 -22 0 Z', K.TONES.leaf, -14, 14, 6); c.restore(); }
-    K.art.face(c, 100, 92, 1, Object.assign({ mood: 'angry', skin: '#B08350' }, o));
+    // Just a knot in the wood, until the sludge runs into it
+    if (o && o.mood) { K.art.face(c, 100, 92, 1, Object.assign({ skin: '#B08350' }, o)); return; }
+    line(c, 'M104 74 Q132 76 131 102 Q129 130 100 130 Q69 129 69 102 Q70 78 92 74 M103 91 Q116 93 115 103 Q113 115 100 114 Q86 113 86 102 Q87 93 95 91', '#6B4420', 6);
   }
   // What's lying about at each job
   const PROPS = {
