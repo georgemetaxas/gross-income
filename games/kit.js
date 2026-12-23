@@ -970,6 +970,9 @@
   }
 
   // ══ SCREENS ══
+  // Test builds only: add ?alllevels to the address to open every level
+  const ALL_LEVELS = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname) && /[?&]alllevels\b/.test(location.search);
+
   const CSS = `
   .gik-i { display: inline-block; vertical-align: middle; pointer-events: none; -webkit-user-drag: none; }
   .gik-stars { display: inline-flex; gap: 1px; vertical-align: middle; }
@@ -1003,6 +1006,60 @@
     .game-root .gik-title { font-size: 56px; }
     .game-root .gik-idle { width: 80px; height: 80px; }
   }
+  /* The title screen of a game with levels: how to play, then one Play button */
+  .gik-top { flex-shrink: 0; line-height: 1; }
+  .gik-name { font-family: 'Bebas Neue', sans-serif; font-size: min(64px, 15.9vw); line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
+  .gik-tag { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
+  .gik-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px; padding: 12px 14px; text-align: left; margin-bottom: 10px; }
+  .gik-lbl { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; color: var(--muted, #a08060); text-transform: uppercase; }
+  .gik-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 0; text-align: center; }
+  .gik-how img { width: 100%; max-width: 84px; height: auto; margin-bottom: 3px; }
+  .gik-how b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 18px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
+  .gik-how span { display: block; font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.3; text-wrap: balance; color: var(--muted, #a08060); }
+  .gik-line { font-size: 14px; line-height: 1.4; text-align: center; text-wrap: balance; margin: 9px 0 0; }
+  .gik-lv { border: 1.5px solid rgba(245,200,66,0.45); }
+  .gik-lv-now { display: flex; align-items: center; gap: 12px; min-height: 72px; }
+  .gik-lv-now > img { flex-shrink: 0; }
+  .gik-lv-t { flex: 1; min-width: 0; }
+  .gik-lv-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 27px; font-weight: 400; letter-spacing: 1px; line-height: 1.05; margin: 3px 0 2px; }
+  .gik-lv-t p { font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.35; color: var(--muted, #a08060); margin: 0; }
+  .gik-lv-go { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208; font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px; letter-spacing: 3px; line-height: 1.15; padding: 11px 14px; margin: 10px 0 0; cursor: pointer; }
+  .gik-lv-go.shut { background: transparent; color: var(--muted, #a08060); box-shadow: inset 0 0 0 1.5px rgba(224,123,0,0.35); letter-spacing: 2px; }
+  .gik-lv-go.shut img { margin: -4px 5px 0 0; }
+  .gik-lv-row { display: flex; justify-content: center; gap: 7px; margin: 16px 0 0; }
+  .gik-lv-n { flex: 1 1 0; min-width: 0; max-width: 58px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; cursor: pointer;
+    border: 1.5px solid rgba(245,200,66,0.45); border-radius: 12px; background: #3a2a12; color: var(--gold, #f5c842); font-family: 'Bebas Neue', sans-serif; font-size: 24px; line-height: 1; }
+  .gik-lv-n.shut { background: transparent; border-color: rgba(224,123,0,0.25); color: var(--muted, #a08060); font-size: 19px; }
+  .gik-lv-n.on { border-color: var(--gold, #f5c842); box-shadow: 0 0 0 1.5px var(--gold, #f5c842); }
+  .gik-lv-n .gik-stars { gap: 0; }
+  .gik-lv-next { font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.35; color: var(--muted, #a08060); text-align: center; margin: 10px 0 0; }
+  .gik-lv-next b { font-weight: 500; color: var(--cream, #f5ead6); }
+  /* All of it on one screen, or at least the Play button, however short the phone */
+  @media (max-height: 800px) {
+    .gik-top .gik-idle { width: 76px; height: 76px; }
+    .gik-name.gik-title { font-size: min(56px, 14.5vw); margin-top: 4px; }
+    .gik-tag { font-size: 10px; margin: 6px 0 9px; }
+    .gik-box { padding: 10px 14px; margin-bottom: 8px; }
+    .gik-how { margin-top: 4px; }
+    .gik-how img { max-width: 66px; }
+    .gik-line { font-size: 13px; margin-top: 7px; }
+    .gik-lv-now { min-height: 60px; }
+    .gik-lv-now > img { width: 60px; height: 60px; }
+    .gik-lv-row { margin-top: 13px; }
+    .gik-lv-n { height: 46px; }
+    .gik-lv-next { margin-top: 8px; }
+  }
+  @media (max-height: 690px) {
+    .gik-top .gik-idle { width: 56px; height: 56px; }
+    .gik-name.gik-title { font-size: 46px; margin-top: 2px; -webkit-text-stroke-width: 6px; }
+    .gik-tag { margin: 4px 0 7px; }
+    .gik-how img { max-width: 56px; }
+    .gik-lv-go { padding: 8px 14px; margin-top: 8px; }
+  }
+  @media (max-height: 600px) { .gik-top { display: none; } }
+  .gik-swap { animation: gikSwap 0.28s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes gikSwap { from { opacity: 0; transform: translateX(14px) scale(0.96); } }
   .gik-msg { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: 96%; transform: translate(-50%,-50%) rotate(-3deg); pointer-events: none;
     font-family: 'Bebas Neue', sans-serif; font-size: 46px; line-height: 1; letter-spacing: 3px; text-align: center; color: #F5C842;
     -webkit-text-stroke: 8px ${OUT}; paint-order: stroke fill; filter: drop-shadow(0 5px 0 rgba(0,0,0,0.35)); animation: gikMsg 0.42s cubic-bezier(.2,1.7,.4,1); }
@@ -1013,7 +1070,7 @@
   .gik-hudpop { animation: gikHud 0.3s cubic-bezier(.2,1.6,.4,1); }
   @keyframes gikHud { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .gik-big .on, .gik-in > *, .gik-idle, .gik-msg, .gik-hudpop { animation: none; }
+    .gik-big .on, .gik-in > *, .gik-idle, .gik-msg, .gik-hudpop, .gik-swap { animation: none; }
     .game-root button, .game-root button:active { transition: none; }
   }`;
   if (!document.getElementById('gik-style')) {
@@ -1106,6 +1163,51 @@
       screen.classList.remove('gik-in'); void screen.offsetWidth; screen.classList.add('gik-in');
       screen.hidden = false;
       screen.scrollTop = 0;
+    },
+    // Three pictures and a line: how to play, at a glance. pics: [[what draw needs, name, what it means], ...]
+    how: h => `<div class="gik-box"><div class="gik-lbl">Instructions</div>
+      <div class="gik-how">${h.pics.map(([p, name, text]) => `<div>${pic(h.draw, 84, p, h.key)}<b>${name}</b><span>${text}</span></div>`).join('')}</div>
+      ${h.line ? `<p class="gik-line">${h.line}</p>` : ''}</div>`,
+    // The title screen of every game with levels: what it is, how to play, then one Play button for the level you're up to.
+    // A level opens once the one before it is beaten. Tap any number to see what's in it, locked or not.
+    // (Saves also hold an "unlocked" number. Nothing here reads it, but the first version of the games did.)
+    //   id, name, sub, glow   the art and words up top (hero(host) can draw its own art instead)
+    //   how                   see above, for the games that need explaining
+    //   levels, stars         [{ name, sub }] and how many stars you've got on each
+    //   pic(c, { i })         a little picture of each level, kept under key
+    //   best(i)               your record on a level, in words
+    //   word, beat            'Level' and 'Beat' unless told
+    //   play(i), more         starts a level, and anything else to show underneath
+    title(screen, o) {
+      const L = o.levels, stars = o.stars || [], word = o.word || 'Level', low = word.toLowerCase(), last = L.length - 1;
+      const done = i => !!stars[i], open = i => ALL_LEVELS || !i || done(i) || done(i - 1);
+      const upTo = L.findIndex((_, i) => open(i) && !done(i)), more = L.findIndex((_, i) => stars[i] < 3);
+      const tile = (l, i) => `<button type="button" class="gik-lv-n${open(i) ? '' : ' shut'}" data-lv="${i}" aria-label="${word} ${i + 1}, ${l.name}${done(i) ? `, ${stars[i]} of 3 stars` : open(i) ? '' : ', locked'}">
+        ${i + 1}${done(i) ? `<span class="gik-stars">${[0, 1, 2].map(k => starSvg(k < stars[i], 12)).join('')}</span>` : open(i) ? '' : pic('lock', 14)}</button>`;
+      ui.show(screen, `
+        <div class="gik-top" data-hero${o.glow ? ` style="filter:drop-shadow(0 0 24px ${o.glow})"` : ''}>${o.hero ? '' : `<img class="game-hero-art gik-idle" src="icons/games/${o.id}.svg" alt="" width="112" height="112">`}</div>
+        <div class="gik-name gik-title">${o.name}</div>
+        <div class="gik-tag">${o.sub}</div>
+        ${o.how ? ui.how(o.how) : ''}
+        <div class="gik-box gik-lv">
+          <div data-now aria-live="polite"></div>
+          <div class="gik-lv-row" role="group" aria-label="${word}s">${L.map(tile).join('')}</div>
+          <div class="gik-lv-next"></div>
+        </div>
+        ${o.more || ''}`);
+      const now = screen.querySelector('[data-now]'), next = screen.querySelector('.gik-lv-next'), tiles = [...screen.querySelectorAll('[data-lv]')];
+      const look = (i, tapped) => {
+        const l = L[i], can = open(i), best = done(i) && o.best && o.best(i);
+        tiles.forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-pressed', String(k === i)); });
+        now.innerHTML = `<div class="gik-lv-now${tapped ? ' gik-swap' : ''}">${o.pic ? pic(o.pic, 72, { i }, o.id + '-lv') : ''}
+            <div class="gik-lv-t"><span class="gik-lbl">${word} ${i + 1} of ${L.length}</span><b>${l.name}</b><p>${l.sub}${best ? ' · best ' + best : ''}</p></div></div>
+          <button type="button" class="gik-lv-go ${can ? 'gik-chunk' : 'shut'}">${can ? ui.icon(done(i) ? 'again' : 'play') + (done(i) ? ' Play again' : ' Play') : `${pic('lock', 20)}${o.beat || 'Beat'} ${low} ${i} first`}</button>`;
+        now.querySelector('button').onclick = can ? () => o.play(i) : () => { sound.init(); sound.play('pop'); look(upTo, true); };
+        next.innerHTML = i < last ? `Up next: <b>${L[i + 1].name}</b>` : upTo >= 0 ? 'The last one' : more >= 0 ? 'All beaten. Now get every star.' : 'All beaten, every star. Legend.';
+      };
+      tiles.forEach((t, i) => { t.onclick = () => { sound.init(); sound.play(open(i) ? 'pop' : 'clonk', { vol: 0.7 }); look(i, true); }; });
+      look(upTo >= 0 ? upTo : more >= 0 ? more : last);
+      if (o.hero) o.hero(screen.querySelector('[data-hero]'));
     },
     // Big cartoon words over the game. tone: 'good', 'bad' or nothing for gold. ms = how long (0 = until told).
     // top = how far down (middle unless told), so words mid-play can stay out of the way.

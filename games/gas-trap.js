@@ -60,8 +60,6 @@
     "Breathe through your mouth. No, wait, don't.",
     "Lock the door and walk away.",
   ];
-  // Branch previews unlock every room so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   const ARROW = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg>';
 
@@ -200,6 +198,27 @@
     else { foam(26, 92, 104); K.at(c, 126, 92, 112, x => cloud(x, { mood: 'glee' }), { bold: 1.1 }); for (const a of [2.6, 3.2, 3.8]) line(c, `M${126 + Math.cos(a) * 62} ${92 + Math.sin(a) * 62} L${126 + Math.cos(a) * 82} ${92 + Math.sin(a) * 82}`, '#FFE25A', 9); }
   }
 
+  // Who's waiting in each room. [x, y, size] for every cloud, sneaky ones first and the big unit last.
+  const ROOMS = [
+    [[100, 98, 118]],
+    [[68, 78, 92], [134, 126, 92]],
+    [[100, 60, 80], [58, 128, 80], [144, 134, 80]],
+    [[56, 62, 72], [146, 74, 72], [96, 134, 84]],
+    [[44, 46, 52], [158, 48, 52], [40, 152, 52], [150, 152, 52], [98, 98, 124]],
+    [[54, 54, 70], [148, 56, 70], [100, 102, 74], [52, 148, 70], [150, 148, 70]],
+  ];
+  function roomPic(c, { i }) {
+    const L = LEVELS[i], S = SCENTS[i % SCENTS.length], { box } = K.art;
+    c.save(); box(c, 10, 10, 180, 180, 22); c.clip();
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) { c.fillStyle = S.murk[(r + k) % 2]; c.fillRect(10 + k * 30, 10 + r * 30, 30, 30); }
+    ROOMS[i].forEach(([x, y, size], n) => {
+      const sbd = n < (L.sbd || 0), who = n >= L.clouds ? UNIT : sbd ? NINJA : WHO[(i + n) % WHO.length];
+      K.at(c, x, y, size, k => cloud(k, { who, t: n }), { bold: 1.2, alpha: sbd ? 0.45 : 1 });
+    });
+    c.restore();
+    box(c, 10, 10, 180, 180, 22, null, 9);
+  }
+
   const CSS = `
   .gt { position: relative; display: flex; flex-direction: column; height: 100%;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; color: var(--cream, #f5ead6); }
@@ -251,22 +270,6 @@
   .gt-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .gt-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
-  .gt-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
-  .gt-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 10px; text-align: center; }
-  .gt-demo img { width: 100%; max-width: 84px; height: auto; margin-bottom: 3px; }
-  .gt-demo b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .gt-demo span { font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.3; color: var(--muted, #a08060); display: block; }
-  .gt-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .gt-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .gt-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .gt-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .gt-level-t { flex: 1; min-width: 0; }
-  .gt-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .gt-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .gt-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .gt-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .gt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .gt-grid .gt-val { font-size: min(32px, 7.6vw); }
   .gt-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0;
@@ -915,27 +918,14 @@
       clearTimeout(endTimer);
       if (frame) { cancelAnimationFrame(frame); frame = null; }
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      const pic = (k, name, desc) => `<div>${K.pic(demo, 84, { k }, 'gt-demo')}<b>${name}</b><span>${desc}</span></div>`;
-      K.ui.show(el.screen, `
-        <div class="gt-hero"><img class="game-hero-art gik-idle" src="icons/games/gas-trap.svg" alt="" width="112" height="112"></div>
-        <div class="gt-title gik-title">Gas Trap</div>
-        <div class="gt-sub">Box in the farts. Freshen the room.</div>
-        <div class="gt-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="gt-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="gt-level-n gik-num">${i + 1}</div>
-            <div class="gt-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + clock(p.best[i]) : '') : 'Clear room ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="gt-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="gt-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="gt-box" style="margin-top:8px">
-          <div class="gt-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="gt-demo">${pic(0, 'Swipe', 'to spray a wall both ways')}${pic(1, 'Box them in', 'no cloud, clean floor')}${pic(2, 'Watch out', "don't let them touch it")}</div>
-          <div class="gt-instr-text">When a wall closes, any floor with no fart cloud in it gets freshened. Freshen enough of the room to clear it.</div>
-          <div class="gt-instr-text">If a cloud touches a wall while it's still spraying, it fizzles and you lose a can. Lose them all and you're gassed out.</div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+      K.ui.title(el.screen, {
+        id: 'gas-trap', name: 'Gas Trap', sub: 'Box in the farts. Freshen the room.', glow: 'rgba(228,80,143,0.4)',
+        how: {
+          draw: demo, key: 'gt-demo', line: "Freshen enough floor to clear the room. Lose all your cans and you're gassed out.",
+          pics: [[{ k: 0 }, 'Swipe', 'to spray a wall both ways'], [{ k: 1 }, 'Box them in', 'no cloud, clean floor'], [{ k: 2 }, 'Watch out', "don't let them touch it"]],
+        },
+        levels: LEVELS, pic: roomPic, word: 'Room', beat: 'Clear', stars: p.stars, best: i => clock(p.best[i]), play: startLevel,
+      });
     }
 
     function win(w) {
