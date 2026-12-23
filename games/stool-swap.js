@@ -106,59 +106,65 @@
   }
 
   // ── ART ──
-  // Every piece is a little character in the arcade's 200 × 200 cartoon box. o goes to the face:
-  // mood, shut (eyes closed), look.
+  // Everything is drawn in the arcade's 200 × 200 cartoon box. Only the poos get a face (o = mood,
+  // shut, look). The rest are just things that went in one end and came out the other.
+  const POO = 0, POO_TONE = ['#CC8646', '#834A20'];
   const PIECE_ART = [
-    (c, o) => K.art.poo(c, o),
+    (c, o) => K.art.poo(c, Object.assign({ tone: POO_TONE }, o)),
     // Corn, leaning back
-    (c, o) => { c.save(); c.translate(100, 100); c.rotate(-0.28); c.scale(1.04, 1.04); c.translate(-100, -103); K.art.corn(c, o); c.restore(); },
-    // Three peas in a pod. The big one does the talking.
-    (c, o) => {
-      const { ink, oval, shine, face, line } = K.art, pea = ['#C6F58E', '#4FAE49'];
-      line(c, 'M182 74 Q194 60 188 42', K.OUT, 20); line(c, 'M182 74 Q194 60 188 42', '#4FAE66', 8);
-      ink(c, 'M10 128 Q44 44 104 42 Q160 42 190 78 Q176 176 98 182 Q38 182 10 128 Z', ['#3F9A4C', '#1F5E34'], 42, 182, 8);
-      oval(c, 46, 116, 26, 26, pea, 6); oval(c, 154, 100, 27, 27, pea, 6);
-      oval(c, 100, 100, 54, 54, pea, 7);
-      shine(c, 72, 66, 13, 7, 0.65, -0.7); shine(c, 37, 104, 6, 4, 0.6, -0.7);
-      face(c, 100, 94, 1, Object.assign({ skin: '#9FE07A' }, o));
-      ink(c, 'M10 128 Q52 158 100 152 Q160 146 190 78 Q184 184 98 188 Q36 186 10 128 Z', ['#9BE37F', '#3E9A44'], 90, 188, 8);
-      shine(c, 62, 166, 18, 4, 0.55, 0.12);
-    },
-    // A chunky wooden toy block, three sides showing
-    (c, o) => {
-      const { ink, box, line, shine, face } = K.art;
-      ink(c, 'M26 66 L58 24 L178 24 L146 66 Z', ['#FFC0B0', '#FF9484'], 24, 66, 8);
-      ink(c, 'M146 66 L178 24 L178 140 L146 182 Z', ['#C93B39', '#8E2128'], 24, 182, 8);
-      box(c, 22, 62, 126, 122, 16, ['#FF8375', '#DB3E3C'], 8);
-      c.save(); c.globalAlpha *= 0.55; box(c, 34, 74, 102, 98, 10, null, 0); c.strokeStyle = '#FFC9BE'; c.lineWidth = 6; c.stroke(); c.restore();
-      line(c, 'M98 45 m-15 0 a15 7 0 1 0 30 0 a15 7 0 1 0 -30 0', '#D8534C', 6, 0.8);
-      shine(c, 46, 84, 10, 5, 0.7, -0.6);
-      face(c, 85, 112, 1.04, Object.assign({ skin: '#F26A5E' }, o));
-    },
-    // Marble with a swirl through it
-    (c, o) => {
-      const { oval, line, shine, face } = K.art;
-      oval(c, 100, 104, 80, 80, ['#A9DBFF', '#4FA3F7', '#1E5FB4'], 8);
-      c.save();
-      c.beginPath(); c.arc(100, 104, 75, 0, K.TAU); c.clip();
-      line(c, 'M16 118 Q56 190 104 158 Q148 128 190 150', '#fff', 26, 0.85);
-      line(c, 'M16 118 Q56 190 104 158 Q148 128 190 150', '#FFB347', 11);
+    c => { c.save(); c.translate(100, 100); c.rotate(-0.28); c.scale(1.04, 1.04); c.translate(-100, -103); K.art.corn(c, { plain: true }); c.restore(); },
+    // Three peas in a pod
+    c => {
+      const { ink, oval, shine, line } = K.art, pea = ['#CFF79A', '#55B24D'];
+      c.save(); c.translate(100, 104); c.rotate(-0.42); c.translate(-100, -104);
+      line(c, 'M186 98 Q202 92 204 74', K.OUT, 21); line(c, 'M186 98 Q202 92 204 74', '#4FAE66', 8);
+      ink(c, 'M2 104 Q40 56 100 56 Q160 56 192 98 Q160 158 100 158 Q36 158 2 104 Z', ['#3F9A4C', '#1F5E34'], 56, 158, 8);
+      oval(c, 48, 98, 27, 27, pea, 7); oval(c, 152, 98, 27, 27, pea, 7); oval(c, 100, 92, 34, 34, pea, 7);
+      shine(c, 87, 76, 10, 6, 0.75, -0.6); shine(c, 38, 86, 7, 4.5, 0.7, -0.6); shine(c, 142, 86, 7, 4.5, 0.7, -0.6);
+      ink(c, 'M2 104 Q52 126 100 126 Q152 126 192 98 Q168 164 100 166 Q32 164 2 104 Z', ['#A2E884', '#3E9A44'], 100, 166, 8);
+      shine(c, 74, 143, 26, 4.5, 0.5, 0.06);
       c.restore();
-      shine(c, 58, 56, 22, 11, 0.85, -0.75); shine(c, 142, 158, 14, 6, 0.4, -0.7);
-      face(c, 100, 94, 1.1, Object.assign({ skin: '#6DB8FA' }, o));
     },
-    // Chewed gum, still blowing bubbles
-    (c, o) => {
-      const { puffs, face, oval, shine } = K.art;
-      puffs(c, [[56, 138, 36], [104, 150, 38], [146, 116, 36], [104, 84, 52], [56, 90, 32]], ['#FFB3D6', '#E0588F'], 30, 188, 8);
-      shine(c, 74, 48, 16, 7, 0.6, -0.5); shine(c, 40, 82, 6, 4, 0.5);
-      face(c, 96, 88, 1.08, Object.assign({ skin: '#F78DBB', mouth: false }, o));
-      oval(c, 118, 144, 34, 32, 'rgba(255,214,233,0.94)', 7);
-      shine(c, 106, 130, 10, 6, 0.95, -0.6);
+    // Toy brick: two studs and a shiny front
+    c => {
+      const { ink, oval, box, shine, line } = K.art;
+      ink(c, 'M22 92 L36 68 L164 68 L178 92 Z', ['#FF9C8E', '#FF7E70'], 68, 92, 8);
+      for (const x of [66, 134]) {
+        const stud = `M${x - 25} 48 L${x - 25} 77 Q${x} 88 ${x + 25} 77 L${x + 25} 48`;
+        ink(c, stud, ['#F2594E', '#D23C36'], 48, 84, 8);
+        oval(c, x, 48, 25, 9.5, ['#FFB3A6', '#FF8F80'], 8);
+      }
+      box(c, 22, 92, 156, 84, 9, ['#FF6F61', '#CF352F'], 8);
+      shine(c, 62, 109, 24, 5, 0.7); shine(c, 97, 109, 5, 5, 0.6);
+      line(c, 'M34 167 L166 167', '#8E1F22', 6, 0.35);
+    },
+    // Glass marble with a swirl through it
+    c => {
+      const { oval, line, shine } = K.art;
+      oval(c, 100, 104, 78, 78, ['#A9DBFF', '#4FA3F7', '#1E5FB4']);
+      c.save();
+      c.beginPath(); c.arc(100, 104, 76, 0, K.TAU); c.clip();
+      const lit = c.createRadialGradient(118, 150, 6, 110, 134, 74);
+      lit.addColorStop(0, 'rgba(190,240,255,0.85)'); lit.addColorStop(1, 'rgba(190,240,255,0)');
+      c.fillStyle = lit; c.fillRect(0, 0, 200, 200);
+      line(c, 'M40 152 C70 70 120 160 160 56', '#fff', 30, 0.92);
+      line(c, 'M40 152 C70 70 120 160 160 56', '#FF9F3D', 13);
+      c.restore();
+      oval(c, 100, 104, 78, 78, null, 8);
+      shine(c, 62, 62, 22, 12, 0.95, -0.78); shine(c, 44, 92, 5, 8, 0.7, 0.2);
+    },
+    // Chewed gum, still holding a bubble
+    c => {
+      const { ink, oval, line, shine } = K.art;
+      ink(c, 'M22 158 Q14 128 50 126 Q74 108 104 120 Q142 108 158 132 Q190 138 180 164 Q176 186 142 180 Q118 190 92 181 Q62 192 42 180 Q24 176 22 158 Z', ['#FF9CC8', '#D0447F'], 112, 188, 8);
+      line(c, 'M40 156 Q52 166 66 160 M118 168 Q138 172 152 160', '#A82E63', 5.5, 0.5);
+      oval(c, 106, 80, 62, 60, ['#FFD9EA', '#FF9FCB', '#F274AF'], 8);
+      shine(c, 80, 52, 20, 11, 0.95, -0.6); shine(c, 60, 80, 5, 9, 0.7, 0.2);
+      line(c, 'M146 102 Q136 122 116 127', '#fff', 6, 0.55);
     },
   ];
   const drawPiece = (k, o) => c => {
-    K.art.oval(c, 100, 184, 58, 11, 'rgba(18,48,66,0.28)');
+    K.art.oval(c, 100, 184, 58, 11, 'rgba(20,8,0,0.34)');
     if (k === GOLD) K.art.poo(c, Object.assign({ tone: 'gold' }, o)); else PIECE_ART[k](c, o);
   };
   const piecePic = (k, px, o) => K.pic(c => { if (k === GOLD) K.art.poo(c, Object.assign({ tone: 'gold' }, o)); else PIECE_ART[k](c, o); }, px, o, 'ss' + k);
@@ -265,11 +271,12 @@
       const under = H - by - S - F;
       pot.size = K.clamp((under - 12) / 0.8, 60, Math.min(230, W * 0.47));
       pot.x = W / 2; pot.y = H - Math.min(16, 4 + (under - pot.size * 0.8) * 0.35);
-      // Each piece is drawn once per expression and stamped from then on
+      // Drawn once and stamped from then on, the poos once for each expression
       const px = T * dpr, o = { bold: T < 46 ? 1.3 : 1.12 };
       faces = {};
       for (const k of [...PIECES.keys(), GOLD]) {
         const mk = f => K.spr(px, drawPiece(k, f), o);
+        if (k !== POO && k !== GOLD) { const same = mk(); faces[k] = { open: same, shut: same, glee: same, strain: same, scared: same }; continue; }
         faces[k] = { open: mk({ mood: k === GOLD ? 'cheeky' : 'happy' }), shut: mk({ shut: 1 }), glee: mk({ mood: 'glee' }), strain: mk({ mood: 'strain' }), scared: mk({ mood: 'scared' }) };
       }
       buildBg();
@@ -296,19 +303,19 @@
       const glow = c.createRadialGradient(pot.x, pot.y - pot.size * 0.4, 4, pot.x, pot.y - pot.size * 0.4, pot.size * 0.95);
       glow.addColorStop(0, 'rgba(245,200,66,0.26)'); glow.addColorStop(1, 'rgba(245,200,66,0)');
       c.save(); c.beginPath(); c.rect(0, by + S, W, floor - by - S - 9); c.clip(); c.fillStyle = glow; c.fillRect(0, 0, W, H); c.restore();
-      // The board: a wooden frame round pale blue tiles
+      // The board: a wooden frame round chocolate tiles
       c.fillStyle = 'rgba(0,0,0,0.35)'; art.box(c, bx - F, by - F + 5, S + F * 2, S + F * 2, T * 0.42, 'rgba(0,0,0,0.35)');
       art.box(c, bx - F + 1.5, by - F + 1.5, S + F * 2 - 3, S + F * 2 - 3, T * 0.4, ['#EDBB7E', '#A8703A'], 3);
       c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 1.5; art.box(c, bx - F + 4, by - F + 4, S + F * 2 - 8, S + F * 2 - 8, T * 0.36); c.stroke();
       c.save();
-      art.box(c, bx, by, S, S, T * 0.22, '#5FA3BA'); c.clip();
+      art.box(c, bx, by, S, S, T * 0.22, '#2C1B0E'); c.clip();
       const gap = Math.max(1, T * 0.035);
       for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) {
-        art.box(c, bx + k * T + gap, by + r * T + gap, T - gap * 2, T - gap * 2, T * 0.16, (r + k) % 2 ? ['#A9DCEB', '#8CC7DB'] : ['#BCE7F2', '#9FD4E5']);
-        c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(bx + k * T + T * 0.16, by + r * T + gap * 1.6, T * 0.68, Math.max(1, T * 0.035));
+        art.box(c, bx + k * T + gap, by + r * T + gap, T - gap * 2, T - gap * 2, T * 0.16, (r + k) % 2 ? ['#5E4029', '#4C321E'] : ['#694830', '#563A24']);
+        c.fillStyle = 'rgba(255,226,180,0.14)'; c.fillRect(bx + k * T + T * 0.16, by + r * T + gap * 1.6, T * 0.68, Math.max(1, T * 0.035));
       }
       const sh = c.createLinearGradient(0, by, 0, by + T * 0.5);
-      sh.addColorStop(0, 'rgba(15,45,62,0.35)'); sh.addColorStop(1, 'rgba(15,45,62,0)');
+      sh.addColorStop(0, 'rgba(20,8,0,0.45)'); sh.addColorStop(1, 'rgba(20,8,0,0)');
       c.fillStyle = sh; c.fillRect(bx, by, S, T * 0.5);
       c.restore();
       art.box(c, bx, by, S, S, T * 0.22, null, 3);
@@ -691,7 +698,9 @@
 
     function drawTile(p, t, hint, picked) {
       const f = faces[p.k], c = Math.round(p.x), falling = p.vy > 0;
-      let x = px(p.x), y = py(p.y), sx = 1, sy = 1, rot = 0, img = art.blink(t, p.id * 0.61) > 0.4 ? f.shut : f.open;
+      // A poo blinks every 24 seconds or so, so it's one or two at a time and never the whole board
+      const when = t + p.id * 1.037, blink = !still && when % 3.4 < 0.11 && (Math.floor(when / 3.4) + p.id) % 7 === 0;
+      let x = px(p.x), y = py(p.y), sx = 1, sy = 1, rot = 0, img = blink ? f.shut : f.open;
       if (falling) { sy = 1 + Math.min(0.16, p.vy * 0.01); sx = 1 / sy; }
       else if (p.land < 0.5 && p.hit && !still) { const k = p.hit * Math.exp(-p.land * 8) * Math.cos(p.land * 24); sy = 1 - k; sx = 1 + k; }
       if (p.hop) { const far = Math.abs(p.x - c) + Math.abs(p.y - Math.round(p.y)); sx = sy = 1 + 0.3 * far; img = f.glee; }
@@ -700,11 +709,17 @@
       if (picked) { img = f.glee; if (!still) { const k = Math.sin(t * 9) * 0.06; sy = 1.04 + k; sx = 1.04 - k; } }
       if (hint && !still) { rot = Math.sin(t * 13) * 0.16; sx = sy = 1.05; }
       if (p.sp === 'stink') {
-        // Straining to hold it in, in a cloud of its own making
+        // About to blow, in a cloud of its own making
         img = f.strain;
         const k = still ? 0 : t * 2 + p.id;
-        ctx.fillStyle = 'rgba(166,214,70,0.55)';
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + k * 0.4, d = T * (0.3 + 0.035 * Math.sin(k * 2 + i)); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, T * 0.2, 0, TAU); ctx.fill(); }
+        for (const [grow, col] of [[0.045, '#3F230C'], [0, '#DDF56E']]) {
+          ctx.fillStyle = col; ctx.beginPath();
+          for (let i = 0; i < 7; i++) {
+            const a = i * TAU / 7 + k * 0.4, d = T * (0.29 + 0.03 * Math.sin(k * 2 + i)), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, r = T * (0.17 + grow);
+            ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, TAU);
+          }
+          ctx.fill();
+        }
         if (!still) { rot += Math.sin(t * 22 + p.id) * 0.05; sx *= 0.92; sy *= 0.92; }
       }
       K.stamp(ctx, img, x, y, T * 0.97, sx !== 1 || sy !== 1 || rot ? { sx, sy, rot } : null);
@@ -741,7 +756,7 @@
       if (s > 0.02) K.stamp(ctx, f.glee, px(p.x), py(p.y), T * 0.97 * s);
     }
 
-    // The toilet, and its two biggest fans
+    // The toilet, with a roll and a plunger to keep it company
     function drawPot(t) {
       const flying = g.fly.some(f => f.t > 0), low = g.moves <= 3 && !g.ending, glad = pot.cheer > 0, s = pot.size;
       const prey = g.fly.find(f => f.t > 0);
@@ -752,10 +767,9 @@
       const wig = g.ending === 'win' && g.endT > 1.25 && !still ? Math.sin(t * 40) * 0.035 : 0;
       const side = Math.min(s * 0.52, 104), gap = s * 0.49 + side * 0.4;
       if (W / 2 - gap > side * 0.42) {
-        const jump = seed => still ? 0 : glad ? Math.abs(Math.sin(t * 8 + seed)) * side * 0.16 : 0, look = [0.6, -0.5];
-        const who = { mood: g.ending === 'lose' ? 'sad' : glad ? 'glee' : low ? 'scared' : 'smile', shut: art.blink(t, 2) };
-        K.at(ctx, pot.x - gap, pot.y - jump(0), side, c => art.roll(c, Object.assign({ look }, who)), { foot: true, sx: 1 + bob * 0.015, sy: 1 - bob * 0.015, bold: 1.15 });
-        K.at(ctx, pot.x + gap, pot.y - jump(1), side * 1.05, c => art.plunger(c, Object.assign({}, who, { look: [-0.6, -0.5], shut: art.blink(t, 3) })), { foot: true, sx: 1 - bob * 0.015, sy: 1 + bob * 0.015, bold: 1.15 });
+        const jump = seed => still ? 0 : glad ? Math.abs(Math.sin(t * 8 + seed)) * side * 0.16 : 0;
+        K.at(ctx, pot.x - gap, pot.y - jump(0), side, c => art.roll(c, { plain: true }), { foot: true, sx: 1 + bob * 0.015, sy: 1 - bob * 0.015, bold: 1.15 });
+        K.at(ctx, pot.x + gap, pot.y - jump(1), side * 1.05, c => art.plunger(c, { plain: true }), { foot: true, sx: 1 - bob * 0.015, sy: 1 + bob * 0.015, bold: 1.15 });
       }
       K.at(ctx, pot.x, pot.y, s, c => art.toilet(c, { mood, look: pot.look, shut: art.blink(t, 1), gape: flying ? 1 : 0.55 + pot.gulp * 0.3 }), { foot: true, sx: 1 + k, sy: 1 - k, rot: wig, bold: s < 110 ? 1.25 : 1 });
     }
