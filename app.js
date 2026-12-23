@@ -1479,6 +1479,8 @@
 
     if (!pool.user) {
       pool.profile = null; pool.pools = []; pool.boards = {};
+      // Login ran out or was signed out elsewhere: drop this phone's saved unlock too
+      writeJSON(UNLOCK_KEY, null);
       saveCache();
       pool.view = code ? await inviteView(code) : { name: 'pitch' };
       return renderPool();
@@ -2031,7 +2033,9 @@
     async 'delete-ask'() { pool.confirmDelete = true; renderProfile(); return 'done'; },
     async 'delete-cancel'() { pool.confirmDelete = false; renderProfile(); return 'done'; },
     async 'delete-account'() {
-      if (subRenews()) return 'done';
+      // Check the server, not just this phone's saved copy, before deleting
+      await loadUnlock().catch(() => {});
+      if (subRenews()) { pool.confirmDelete = false; renderProfile(); return 'done'; }
       const { error } = await pool.sb.rpc('delete_my_account');
       if (error) throw error;
       // The login is gone on the server, so only clear it here

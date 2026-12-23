@@ -1,2 +1,3 @@
 # Local Claude settings live in the repo but shouldn't be served.
 /.claude/* / 302
+/.github/* / 302
