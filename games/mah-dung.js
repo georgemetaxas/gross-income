@@ -202,7 +202,7 @@
     shine(c, 60, 172, 4, 8, 0.6);
   }
   function bend(c, o) {
-    const { ink, box, line, oval, shine, face } = K.art;
+    const { ink, box, line, shine, face } = K.art;
     ink(c, 'M22 50 L22 108 A78 78 0 0 0 178 108 L178 50 L126 50 L126 106 A26 26 0 0 1 74 106 L74 50 Z', K.TONES.blue, 50, 186);
     line(c, 'M34 66 L34 108 A66 66 0 0 0 62 160', '#fff', 7, 0.5);
     box(c, 12, 28, 72, 30, 9, K.TONES.gold, 7); box(c, 116, 28, 72, 30, 9, K.TONES.gold, 7);
@@ -352,7 +352,7 @@
 
   function play(root, opts) {
     injectCss();
-    const { still, sound, buzz, art, ease, clock, TAU } = K;
+    const { still, sound, buzz, art, ease, clock } = K;
     const hourly = opts.hourly || (() => 0);
     root.innerHTML = `
       <div class="md">

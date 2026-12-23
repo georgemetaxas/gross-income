@@ -651,7 +651,7 @@
       shine(c, 78, 80, 14, 5, 0.65, -0.5);
       if (o.face) face(c, 100, 98, 0.8, o);
     },
-    coin(c, o) {
+    coin(c) {
       oval(c, 100, 104, 84, 84, '#B8790A', 7);
       oval(c, 100, 98, 84, 84, TONES.gold, 7);
       c.beginPath(); c.arc(100, 98, 64, 0, TAU); c.strokeStyle = 'rgba(160,96,0,0.55)'; c.lineWidth = 6; c.stroke();

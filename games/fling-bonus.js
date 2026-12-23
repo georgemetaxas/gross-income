@@ -159,7 +159,7 @@
   }
   // The star of the round. kind: Regular, Log or Corn
   function turd(c, kind, o) {
-    const { ink, line, oval, box, shine, face, poo, mouth } = K.art;
+    const { ink, line, box, shine, face, poo, mouth } = K.art;
     if (kind === 1) {
       ink(c, 'M20 108 Q12 66 54 64 Q74 52 98 62 Q128 52 150 64 Q190 68 188 106 Q190 142 152 144 Q126 156 98 146 Q70 156 50 144 Q22 142 20 108 Z', K.TONES.poo, 58, 150, 8);
       line(c, 'M62 66 Q54 84 60 98 M144 66 Q152 80 148 92 M66 146 Q58 136 62 126', '#5A3114', 6, 0.55);

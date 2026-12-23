@@ -497,7 +497,7 @@
     // ── DRAW ──
     function draw() {
       if (!alive || !g.cells || !bg) return;
-      const { cols, rows, S, t } = g, ix = ox + T, iy = oy + T, iw = W - 2 * T, ih = H - 2 * T, gas = clamp(1 - g.pct / g.L.target, 0, 1);
+      const { cols, S, t } = g, ix = ox + T, iy = oy + T, iw = W - 2 * T, ih = H - 2 * T, gas = clamp(1 - g.pct / g.L.target, 0, 1);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
       fx.shove(ctx);

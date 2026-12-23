@@ -139,7 +139,7 @@
   // only = light up one ring and dim the rest, for the instructions.
   function drawBoard(x, s, o) {
     o = o || {};
-    const { shade, shine, box, oval } = K.art, c = s / 2, r = s / 2 / BOX, lw = r * (o.only ? 0.07 : 0.034), TAU = K.TAU;
+    const { shade, box, oval } = K.art, c = s / 2, r = s / 2 / BOX, lw = r * (o.only ? 0.07 : 0.034), TAU = K.TAU;
     const sector = (r0, r1, a0, a1, fill) => {
       x.beginPath(); x.arc(c, c, r1 * r, a0, a1); x.arc(c, c, r0 * r, a1, a0, true); x.closePath();
       x.fillStyle = fill; x.fill();
@@ -233,7 +233,7 @@
 
   function play(root, opts) {
     injectCss();
-    const { still, sound, buzz, art, ease, clamp, lerp, pick, TAU } = K;
+    const { still, sound, buzz, art, ease, clamp, pick, TAU } = K;
     const hourly = opts.hourly || (() => 0);
     root.innerHTML = `
       <div class="sh">
@@ -687,7 +687,7 @@
       draw();
     }
 
-    const ends = again => `
+    const ends = () => `
         <button type="button" class="sh-link" data-levels>${K.ui.icon('levels')}All levels</button>
         <button type="button" class="sh-link" data-exit style="margin-top:0">${K.ui.icon('back')}Back to the bog timer</button>`;
 

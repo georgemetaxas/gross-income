@@ -139,8 +139,7 @@
     mouth(c, 100, 97, 34, 13, { glee: 'laugh', wow: 'o', strain: 'grit', smug: 'smirk', sad: 'sad' }[o.mood] || 'tongue');
   }
   // Your shoe. Clean, for now.
-  function shoe(c, o) {
-    o = o || {};
+  function shoe(c) {
     const { ink, line, box, shine } = K.art;
     ink(c, 'M52 70 L44 6 Q72 -4 104 6 L100 66 Z', ['#FFFFFF', '#D9E2EA'], 0, 70);
     line(c, 'M48 24 Q74 16 102 24', '#E5484D', 7); line(c, 'M50 38 Q74 30 101 38', '#59AEE0', 7);
@@ -154,7 +153,7 @@
     shine(c, 60, 92, 4, 12, 0.9, 0.2); shine(c, 160, 110, 9, 4, 0.7, 0.4);
   }
   // A knotted doggy bag
-  function bag(c, o) {
+  function bag(c) {
     const { ink, line, oval, shine } = K.art;
     for (const s of [-1, 1]) ink(c, `M100 58 Q${100 + s * 14} 20 ${100 + s * 46} 14 Q${100 + s * 52} 44 ${100 + s * 14} 66 Z`, BAG, 10, 66);
     ink(c, 'M80 64 Q100 54 120 64 Q168 92 166 144 Q164 184 100 184 Q36 184 34 144 Q32 92 80 64 Z', BAG, 58, 184);
@@ -169,7 +168,7 @@
   }
   // Pictures for the instructions
   function demo(c, o) {
-    const { box, line } = K.art, L = LEVELS[0];
+    const { box, line } = K.art;
     const turf = (x, y, s) => { box(c, x, y, s, s, 10, ['#8EDB70', '#5DB955'], 6); line(c, `M${x + s * 0.25} ${y + s * 0.75} l-4 -12 M${x + s * 0.32} ${y + s * 0.75} l3 -15`, '#3E8F3E', 5, 0.7); };
     const dirt = (x, y, s) => box(c, x, y, s, s, 10, ['#EBD6A8', '#DCC08C'], 6);
     if (o.k === 0) { turf(24, 56, 132); K.at(c, 112, 74, 136, x => shoe(x), { rot: -0.2 }); }
@@ -196,7 +195,7 @@
 
   function play(root, opts) {
     injectCss();
-    const { still, sound, buzz, art, ease, clamp, lerp, clock, TAU } = K;
+    const { still, sound, buzz, art, ease, clamp, clock, TAU } = K;
     const hourly = opts.hourly || (() => 0);
     root.innerHTML = `
       <div class="si">

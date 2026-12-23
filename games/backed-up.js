@@ -77,7 +77,7 @@
   // Dazza. up = plunger raised (0 to 1), wave = the spanner arm, muck = covered in it
   function dazza(c, o) {
     o = o || {};
-    const { ink, line, oval, box, shine, eyes, face, mouth } = K.art, mood = o.mood || 'happy', up = o.up || 0, wave = o.wave || 0;
+    const { ink, line, oval, box, shine, face, mouth } = K.art, mood = o.mood || 'happy', up = o.up || 0, wave = o.wave || 0;
     c.save(); c.translate(100, 186); c.scale(0.76, 0.76); c.translate(-100, -248);
     const limb = (d, w, k) => { line(c, d, OUT, w + 11); line(c, d, k, w); };
     for (const s of [-1, 1]) { box(c, 100 + s * 22 - 11, 194, 22, 44, 9, SKIN, 6); oval(c, 100 + s * 26, 243, 22, 9, ['#7BD88F', '#3C9A58'], 6); oval(c, 100 + s * 26, 238, 15, 7, SKIN[0], 5); }
@@ -146,7 +146,7 @@
   }
   // Roots in the line, and not sorry about it
   function roots(c, o) {
-    const { ink, line, eyes, mouth } = K.art;
+    const { ink, line } = K.art;
     for (const d of ['M16 28 Q90 70 176 178', 'M178 22 Q104 90 20 172', 'M8 112 Q100 128 194 92', 'M96 6 Q84 90 116 196']) { line(c, d, OUT, 31); line(c, d, '#A87B45', 17); line(c, d, '#C99A5E', 5, 0.7); }
     ink(c, 'M100 52 Q152 48 156 100 Q154 152 100 152 Q46 152 44 100 Q48 50 100 52 Z', ['#C0905A', '#7C5529'], 50, 152, 8);
     for (const [x, y, r] of [[166, 34, -0.6], [24, 158, 0.5], [40, 44, 0.8]]) { c.save(); c.translate(x, y); c.rotate(r); ink(c, 'M-22 0 Q0 -20 24 0 Q0 18 -22 0 Z', K.TONES.leaf, -14, 14, 6); c.restore(); }
@@ -155,7 +155,7 @@
   // What's lying about at each job
   const PROPS = {
     basin(c) {
-      const { ink, box, oval, line, shine } = K.art;
+      const { ink, box, line, shine } = K.art;
       box(c, 56, -40, 88, 104, 14, ['#E9F9FF', '#A8D8EC'], 9); shine(c, 82, -6, 7, 26, 0.9, 0.5);
       box(c, 82, 126, 36, 60, 6, K.TONES.por, 8); ink(c, 'M24 100 L176 100 Q174 142 132 146 L68 146 Q26 142 24 100 Z', K.TONES.por, 100, 146, 8); line(c, 'M100 98 L100 78 Q100 68 118 70 L122 82', OUT, 19); line(c, 'M100 98 L100 78 Q100 68 118 70 L122 82', '#C9D8E2', 8);
     },
@@ -428,7 +428,7 @@
       job: $('[data-job]'), pipes: $('[data-pipes]'), paid: $('[data-paid]'),
       press: $('[data-press]'), pressLbl: $('[data-presslbl]'), daz: $('[data-daz]'), say: $('[data-say]'), flush: $('[data-flush]'),
     };
-    sound.prime(['start', 'ratchet', 'clonk', 'clunk', 'pop', 'tap', 'glug', 'flush', 'sludge', 'alarm', 'sparkle', 'ding', 'boom', 'splat', 'gulp', 'splash', 'squeak', 'thunk', 'win', 'lose']);
+    sound.prime(['start', 'ratchet', 'clonk', 'clang', 'pop', 'tap', 'glug', 'flush', 'sludge', 'alarm', 'sparkle', 'ding', 'boom', 'splat', 'gulp', 'splash', 'squeak', 'thunk', 'win', 'lose']);
     K.ui.mute($('[data-mute]'));
     const ctx = el.canvas.getContext('2d'), dctx = el.daz.getContext('2d');
     const fx = K.fx(20);
@@ -890,10 +890,10 @@
       const t = g.tiles[i];
       if (!t || t.type === 'R') return;
       const x = cx(i), y = cy(i), pan = x / SW - 0.5;
-      if (t.routes.length) { sound.play('clunk', { vol: 0.4 }); return; } // full of sludge, too late
+      if (t.routes.length) { sound.play('clang', { vol: 0.4 }); return; } // full of sludge, too late
       t.tw = g.clk; t.stuck = t.locked;
       if (t.locked) {
-        sound.play('clunk', { pan }); buzz(20); say('seized', 'sad');
+        sound.play('clang', { pan }); buzz(20); say('seized', 'sad');
         fx.burst('bit', x, y + T * 0.2, 7, { speed: 6, size: 0.13, life: 0.5, cols: ['#A4582B', '#D0824A', '#7DA58C'] });
         return;
       }
@@ -913,7 +913,7 @@
 
     function flushNow() {
       if (g.state !== 'play' || g.fast) return;
-      sound.init(); sound.play('clunk');
+      sound.init(); sound.play('thunk', { vol: 0.8 });
       g.fast = true;
       if (flow) flow.set(1.7, 0.45);
       say('fast', 'glee');

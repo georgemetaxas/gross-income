@@ -629,7 +629,7 @@
 
     // Lays the loose pieces out over the mat: evenly, but like a person did it
     function scatter() {
-      const loose = g.pieces.filter(p => !p.locked), sz = size(), pd = pad();
+      const loose = g.pieces.filter(p => !p.locked), pd = pad();
       for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
       const wide = Math.max(1, tray.w - cell() - 16), high = Math.max(1, tray.h - cell() - 18);
       const m = loose.length, rows = clamp(Math.round(Math.sqrt(m * high / wide)), 1, m || 1), first = r => Math.ceil(r * m / rows);
