@@ -38,7 +38,6 @@
   .ss-hud { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 10px 14px;
     background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 16px; }
   .ss-stat { flex: 1; min-width: 0; }
-  .ss-hud .ss-lbl { white-space: nowrap; letter-spacing: 1px; }
   .ss-lbl { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; color: var(--muted, #a08060); text-transform: uppercase; }
   .ss-val { font-family: 'Bebas Neue', sans-serif; font-size: 24px; line-height: 1.05; letter-spacing: 1px; transform-origin: 0 50%; }
   .ss-val.green { color: var(--green, #4caf6e); }

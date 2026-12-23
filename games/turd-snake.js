@@ -36,10 +36,8 @@
   .ts-val { font-family: 'Bebas Neue', sans-serif; font-size: 24px; line-height: 1.05; letter-spacing: 1px; transform-origin: 0 50%; }
   .ts-val.green { color: var(--green, #4caf6e); }
   .ts-val.gold { color: var(--gold, #f5c842); }
-  .ts-hud .ts-lbl { letter-spacing: 1px; }
   @media (max-width: 359px) {
     .ts-hud { gap: 6px; padding: 10px; }
-    .ts-hud .ts-lbl { font-size: 8px; letter-spacing: 0.3px; }
     .ts-hud .ts-val { font-size: 21px; }
   }
   .ts-pass { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #7fd3f5; flex-shrink: 0;

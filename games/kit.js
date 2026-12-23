@@ -458,7 +458,10 @@
   const P = d => {
     if (typeof d !== 'string') return d;
     let p = paths.get(d);
-    if (!p) paths.set(d, p = new Path2D(d));
+    if (!p) {
+      if (paths.size > 900) paths.clear(); // moving shapes make a new one every frame
+      paths.set(d, p = new Path2D(d));
+    }
     return p;
   };
   // Small pictures need a chunkier outline to read. at() sets this while it draws.
@@ -855,7 +858,7 @@
       unit: unit || 20,
       get busy() { return bits.length > 0 || shake > 0.05 || stop > 0; },
       clear() { bits = []; shake = stop = 0; },
-      // kind: blob, drop, puff, star, conf, spark, bubble, bit. All numbers are in units.
+      // kind: blob, drop, puff, star, conf, spark, bubble, bit, or pic (o.img = a spr). All numbers are in units.
       burst(kind, x, y, n, o) {
         if (still) return;
         o = o || {};
@@ -867,7 +870,7 @@
             kind, x: x + rand() * (o.spread || 0) * u, y: y + rand() * (o.spread || 0) * u,
             vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0) * u, g: (o.grav == null ? 16 : o.grav) * u, drag: o.drag || 0,
             r: (o.size || 0.2) * u * (0.6 + Math.random() * 0.8), life, max: life, col: o.cols ? pick(o.cols) : o.col || '#8A4F22',
-            rot: Math.random() * TAU, spin: rand() * (o.spin == null ? 9 : o.spin), ph: Math.random() * TAU, line: o.line !== false,
+            rot: Math.random() * TAU, spin: rand() * (o.spin == null ? 9 : o.spin), ph: Math.random() * TAU, line: o.line !== false, img: o.img,
           });
         }
       },
@@ -934,6 +937,8 @@
             c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(1, r * 0.18); c.fillStyle = 'rgba(180,230,255,0.35)';
             c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
             c.fillStyle = '#fff'; c.beginPath(); c.arc(-r * 0.35, -r * 0.35, r * 0.2, 0, TAU); c.fill();
+          } else if (b.kind === 'pic') {
+            c.rotate(b.rot); c.drawImage(b.img, -r, -r, r * 2, r * 2);
           } else if (b.kind === 'bit') {
             c.rotate(b.rot);
             c.beginPath(); c.rect(-r * 0.7, -r * 0.6, r * 1.4, r * 1.2); if (b.line) c.stroke(); c.fill();
@@ -974,6 +979,9 @@
   .gik-num { -webkit-text-stroke: 5px ${OUT}; paint-order: stroke fill; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)); }
   .gik-chip { box-shadow: 0 3px 0 #A87808; }
   .gik-title { -webkit-text-stroke: 7px ${OUT}; paint-order: stroke fill; letter-spacing: 2px; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
+  /* Score bar labels stay on one line, however small the phone */
+  .game-root [class$="-hud"] [class$="-lbl"] { white-space: nowrap; letter-spacing: 1px; }
+  @media (max-width: 359px) { .game-root [class$="-hud"] [class$="-lbl"] { font-size: 8px; letter-spacing: 0.2px; } }
   /* Short phones: a smaller heading, so the instructions get a look in */
   @media (max-height: 640px) {
     .game-root .gik-title { font-size: 56px; }
