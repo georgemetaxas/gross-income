@@ -352,7 +352,7 @@
     const ctx = el.canvas.getContext('2d'), sctx = el.spritz.getContext('2d');
     const fx = K.fx(20);
 
-    let T = 20, W = 0, H = 0, SW = 0, SH = 0, ox = 0, oy = 0, dpr = 1, bg = null, clean = null, haze = null, spr = null;
+    let T = 20, W = 0, H = 0, SW = 0, SH = 0, ox = 0, oy = 0, dpr = 1, bg = null, clean = null, haze = null, mist = null, mctx = null, murk = null, mistT = 0, spr = null;
     const g = {
       state: 'title', lv: 0, L: LEVELS[0], S: SCENTS[0], cols: COLS, rows: 22, cells: null, clouds: [], wall: null,
       dir: 'h', cans: 3, lost: 0, secs: 0, pct: 0, inner: 1, t: 0, ready: 0, end: 0, streak: 0,
@@ -444,7 +444,10 @@
       // One soft green swirl, drifted about for the haze
       haze = document.createElement('canvas'); haze.width = haze.height = 128;
       const z = haze.getContext('2d');
+      mist = document.createElement('canvas'); mist.width = Math.ceil(iw / 5); mist.height = Math.ceil(ih / 5); mctx = mist.getContext('2d');
+      murk = document.createElement('canvas'); murk.width = bg.width; murk.height = bg.height;
       for (const [x, y, r] of [[64, 64, 60], [44, 52, 34], [84, 78, 36]]) { const q = z.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(190,226,90,0.27)'); q.addColorStop(1, 'rgba(190,226,90,0)'); z.fillStyle = q; z.fillRect(0, 0, 128, 128); }
+      stir(still ? 0 : g.t);
     }
     const filled = (c, r) => c < 0 || r < 0 || c >= g.cols || r >= g.rows || g.cells[r * g.cols + c] > 0;
 
@@ -480,6 +483,17 @@
       if (still) build();
     }
 
+    // The room with its haze drifted along a bit. It moves so slowly that ten times a second is plenty.
+    // Mixed small, then blown up: it's a blur either way.
+    function stir(t) {
+      const mw = mist.width, mh = mist.height, c = murk.getContext('2d');
+      mistT = t;
+      mctx.clearRect(0, 0, mw, mh);
+      for (let i = 0; i < 4; i++) { const a = t * (0.1 + i * 0.03) + i * 1.9, s = mw * (0.75 + i * 0.12); mctx.drawImage(haze, mw * (0.5 + Math.sin(a) * 0.42) - s / 2, mh * (0.5 + Math.cos(a * 0.8 + i) * 0.42) - s / 2, s, s); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bg, 0, 0);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(mist, ox + T, oy + T, W - 2 * T, H - 2 * T);
+    }
+
     // ── DRAW ──
     function draw() {
       if (!alive || !g.cells || !bg) return;
@@ -487,12 +501,12 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
       fx.shove(ctx);
-      ctx.drawImage(bg, 0, 0, SW, SH);
+      if (!still && Math.abs(t - mistT) > 0.1) stir(t);
+      K.blit(ctx, murk, 0, 0);
       drawWallThings(t, gas);
-      // Haze and stink lines, only over the dirty part
+      // Stink lines, only over the dirty part
       ctx.save();
       ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
-      for (let i = 0; i < 4; i++) { const a = (still ? 0 : t * (0.1 + i * 0.03)) + i * 1.9, s = iw * (0.75 + i * 0.12); ctx.drawImage(haze, ix + iw * (0.5 + Math.sin(a) * 0.42) - s / 2, iy + ih * (0.5 + Math.cos(a * 0.8 + i) * 0.42) - s / 2, s, s); }
       drawStinks(t);
       ctx.restore();
       // Clean floor

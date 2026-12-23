@@ -564,7 +564,7 @@
       // A swinging seat hangs on chains
       if (g.L.slide) for (const d of [-1, 1]) { const x0 = BX + d * R * 0.56, x1 = bx + d * R * 0.56, y1 = BY - R * 1.36; art.line(ctx, new Path2D(`M${x0} -4 L${x1} ${y1}`), K.OUT, 5); ctx.setLineDash([3.4, 2.6]); art.line(ctx, new Path2D(`M${x0} -4 L${x1} ${y1}`), '#D7DEE4', 2.4); ctx.setLineDash([]); }
       ctx.save(); ctx.globalAlpha = 0.28; art.oval(ctx, bx + 5, BY + 12, SEAT_W * R, SEAT_H * R, '#000'); ctx.restore();
-      ctx.drawImage(board, bx - bs / 2, BY - bs / 2, bs, bs);
+      K.blit(ctx, board, bx - bs / 2, BY - bs / 2);
       if (g.state === 'title') { ctx.restore(); return; }
       if (g.hit) drawHit();
       const a = aimPoint(), f = g.flight, at = f ? path(f, Math.min(1, f.t / f.dur)) : null, eye = at || a, mood = g.moodT > 0 ? g.mood : '';

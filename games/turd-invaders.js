@@ -670,7 +670,7 @@
       if (!bg || !spr) return;
       const k = scale * dpr, t = g.clock;
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      ctx.drawImage(bg, -8 - (still ? 0 : (g.px / W - 0.5) * 14), 0, W + 16, H);
+      K.blit(ctx, bg, -8 - (still ? 0 : (g.px / W - 0.5) * 14), 0);
       // A few stars twinkle
       if (!still) for (let i = 0; i < 9; i++) {
         const s = Math.max(0, Math.sin(t * (1 + i * 0.13) + i * 2.1)) * 3.2, x = (i * 97 + 23) % W, y = (i * 71 + 16) % (H * 0.72);

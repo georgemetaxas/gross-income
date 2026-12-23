@@ -310,7 +310,7 @@
           for (let i = 0; i < 6; i++) {
             const x = (i + chance(i) * 0.5) * u * 4.4, y = H * (0.07 + 0.5 * ((i * 0.37) % 1)), s = u * (0.5 + chance(i + 5) * 0.55);
             c.save(); c.beginPath(); c.rect(x - s * 3, y - s * 2, s * 6, s * 2.75); c.clip(); // flat bottoms
-            art.puffs(c, [[x, y, s], [x + s * 1.1, y + s * 0.25, s * 0.78], [x - s * 1.1, y + s * 0.3, s * 0.72], [x + s * 0.45, y - s * 0.5, s * 0.7]], look.cloud, y - s * 1.2, y + s, 0.01);
+            art.puffs(c, [[x, y, s], [x + s * 1.1, y + s * 0.25, s * 0.78], [x - s * 1.1, y + s * 0.3, s * 0.72], [x + s * 0.45, y - s * 0.5, s * 0.7]], look.cloud, y - s * 1.2, y + s, 0);
             c.restore();
           }
         }),
@@ -597,7 +597,13 @@
       const off = (((cam.x + 4) * ppm * par + (drift || 0)) % st.w + st.w) % st.w;
       const top = y + (cam.y + FLOOR) * ppm * par;
       if (top > H) return;
-      for (let x = -off; x < W; x += st.w) ctx.drawImage(st.k, x, top, st.w, st.h);
+      // On whole pixels, end to end: see K.blit
+      const m = ctx.getTransform(), py = Math.round(m.f + top * dpr);
+      let px = Math.round(m.e - off * dpr);
+      if (px > 0) px -= st.k.width;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (; px < W * dpr; px += st.k.width) ctx.drawImage(st.k, px, py);
+      ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
       if (under && top + st.h < H + 20) { ctx.fillStyle = under; ctx.fillRect(-20, top + st.h - 1, W + 40, H - top - st.h + 40); }
     }
 
@@ -618,7 +624,7 @@
       ctx.save();
       fx.shove(ctx);
       const base = H - FLOOR * u;
-      ctx.globalAlpha = 0.94; roll(layers.clouds, 0.1, H * 0.02, null, still ? 0 : -c0 * (4 + g.wind * 3)); ctx.globalAlpha = 1;
+      roll(layers.clouds, 0.1, H * 0.02, null, still ? 0 : -c0 * (4 + g.wind * 3));
       roll(layers.city, 0.18, base - u * 7.6, look.city2);
       roll(layers.hills, 0.42, base - u * 6, look.hill[1]);
 

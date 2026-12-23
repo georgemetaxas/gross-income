@@ -766,7 +766,7 @@
           <div class="td-lbl" style="margin-bottom:6px">Instructions</div>
           <div class="td-instr-text">Drag across the letters to circle a word, or tap its first letter then its last. Find every word on the list to wipe the page clean.</div>
           <div class="td-instr-text">Level 1 words run across and down. Level 2 adds diagonals. Level 3 goes every which way, even backwards.</div>
-          <div class="td-instr-text">Stuck? Send a fly to ${K.pic('fly', 22, { plain: true })} sniff out a hint, but it adds ${HINT_SECS} seconds. Finish under par for 3 stars.</div>
+          <div class="td-instr-text">Stuck? Send a fly ${K.pic('fly', 22, { plain: true })} to sniff out a hint, but it adds ${HINT_SECS} seconds. Finish under par for 3 stars.</div>
         </div>`);
       el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
     }

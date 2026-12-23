@@ -503,9 +503,9 @@
   }
   // Lots of circles sharing one outline: clouds, broccoli, wool
   function puffs(c, list, fill, y0, y1, lw) {
-    const w = (lw || 7) * bold / 2;
+    const w = (lw == null ? 7 : lw) * bold / 2; // 0 = no outline
     c.fillStyle = OUT;
-    list.forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r + w, 0, TAU); c.fill(); });
+    if (w) list.forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r + w, 0, TAU); c.fill(); });
     c.fillStyle = shade(c, fill, y0, y1);
     list.forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r - w * 0.6, 0, TAU); c.fill(); });
   }
@@ -801,6 +801,14 @@
     at(k.getContext('2d'), k.width / 2, k.height / 2, k.width, draw, o);
     return k;
   }
+  // Draws a picture already made at screen size, on whole pixels. Landing a big one between pixels
+  // makes the phone blend every single one of them, which costs several times as much.
+  function blit(c, img, x, y) {
+    const m = c.getTransform();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(img, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f));
+    c.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+  }
   // Stamps a spr centred on x, y
   function stamp(c, s, x, y, size, o) {
     if (!o) { c.drawImage(s, x - size / 2, y - size / 2, size, size); return; }
@@ -1065,7 +1073,7 @@
       };
       paint(t0);
       if (still) return;
-      const loop = now => { if (!k.isConnected) return; if (k.offsetParent) paint(now); requestAnimationFrame(loop); };
+      const loop = now => { if (!k.isConnected || !k.offsetParent) return; paint(now); requestAnimationFrame(loop); }; // stops once the screen is put away
       requestAnimationFrame(loop);
     },
     // Paper, stars and corn raining over a win
@@ -1116,7 +1124,7 @@
 
   window.GIKit = {
     v: V, still, TAU, rnd, rand, pick, clamp, lerp, ease, clock, load, save, buzz,
-    OUT, DARK, TONES, PARTY, sound, art, at, spr, stamp, src, pic, words, tiles, vignette, fx: makeFx, ui,
+    OUT, DARK, TONES, PARTY, sound, art, at, spr, stamp, blit, src, pic, words, tiles, vignette, fx: makeFx, ui,
     _sounds: SOUNDS, _level: level,
   };
 })();

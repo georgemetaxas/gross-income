@@ -433,11 +433,11 @@
     const ctx = el.canvas.getContext('2d'), dctx = el.daz.getContext('2d');
     const fx = K.fx(20);
 
-    let T = 48, SW = 0, SH = 0, ox = 0, dpr = 1, topH = 0, floorY = 0, sewY = 0, bg = null, spr = null, flow = null;
+    let T = 48, SW = 0, SH = 0, ox = 0, dpr = 1, topH = 0, floorY = 0, sewY = 0, bg = null, base = null, bctx = null, baked = [], spr = null, flow = null;
     const g = {
       state: 'title', lv: 0, L: LEVELS[0], S: SITES[0], tiles: null, src: 0, drain: 0, len: 0,
       phase: 'build', t: 0, secs: 0, head: null, fast: false, count: 0, burst: null, bulge: 0,
-      bad: -1, linked: false, warned: -1, down: 0, run: new Map(), clk: 0, ooze: 0, talk: 0, mood: '', moodT: 0, tick: 0, puff: 0,
+      bad: -1, linked: false, warned: -1, down: 0, run: new Map(), path: [], clk: 0, ooze: 0, talk: 0, mood: '', moodT: 0, tick: 0, puff: 0,
     };
     let alive = true, frame = null, last = 0, endTimer = 0, hud = {};
     const hash = i => { let h = Math.imul(i + 1 + g.lv * 977, 0x9E3779B1); h = Math.imul(h ^ h >>> 15, 0x85EBCA6B); h = Math.imul(h ^ h >>> 13, 0xC2B2AE35); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -461,6 +461,8 @@
       spr = { root: K.spr(T * 1.04 * dpr, roots, { bold: 1.15 }), rootEek: K.spr(T * 1.04 * dpr, c => roots(c, { mood: 'wow' }), { bold: 1.15 }) };
       for (const type of ['I', 'L', 'X']) for (const seized of [0, 1]) spr[type + seized] = pipeSprites(type, seized);
       paintSite();
+      base = document.createElement('canvas'); base.width = bg.width; base.height = bg.height;
+      bctx = base.getContext('2d'); bctx.drawImage(bg, 0, 0); baked = [];
       draw();
     }
     const cx = i => ox + (i % g.L.cols) * T + T / 2;
@@ -479,7 +481,7 @@
       const trace = (c, off) => { off = off || 0; c.beginPath(); if (type === 'L') { c.moveTo(off, -0.5); c.quadraticCurveTo(off, -off, 0.5, -off); } else { c.moveTo(off, -0.5); c.lineTo(off, 0.5); if (type === 'X' && !off) { c.moveTo(-0.5, 0); c.lineTo(0.5, 0); } } };
       const stroke = (c, w, col, off) => { trace(c, off); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
       const sides = type === 'X' ? [0, 1, 2, 3] : type === 'I' ? [0, 2] : [0, 1];
-      return {
+      const S = {
         glow: layer(c => { stroke(c, 0.68, '#FFD83D'); }), hot: layer(c => { stroke(c, 0.46, '#FF2D1F'); }),
         body: layer(c => { stroke(c, 0.5, OUT); stroke(c, 0.375, tone[0]); stroke(c, 0.29, tone[1]); stroke(c, 0.12, tone[2]); if (type === 'X') { art.oval(c, 0, 0, 0.235, 0.235, tone[1], 0.06); art.oval(c, 0, 0, 0.13, 0.13, tone[2]); } }),
         top: layer(c => {
@@ -496,6 +498,9 @@
           }
         }),
       };
+      const both = (...a) => layer(c => { c.setTransform(1, 0, 0, 1, 0, 0); for (const k of a) c.drawImage(k, 0, 0); });
+      S.dry = both(S.body, S.top); S.lit = both(S.glow, S.body, S.top); // the two you see most, in one piece
+      return S;
     }
 
     // ── SITE ── everything that doesn't move, drawn once
@@ -559,35 +564,61 @@
       if (still || q >= 1) return p.rot * TAU / 4;
       return p.rot * TAU / 4 + (p.stuck ? Math.sin(q * 26) * 0.15 * (1 - q) : -TAU / 4 * (1 - ease.back(q)));
     }
-    // Lays a path along one run of a square, as far as p (0 to 1). Returns where it gets to.
-    function trail(i, a, b, p) {
-      const x = cx(i), y = cy(i), h = T / 2, ax = x + DX[a] * h, ay = y + DY[a] * h, bx = x + DX[b] * h, by = y + DY[b] * h;
-      ctx.beginPath(); ctx.moveTo(ax, ay);
-      if (b === (a + 2) % 4) { const ex = ax + (bx - ax) * p, ey = ay + (by - ay) * p; ctx.lineTo(ex, ey); return [ex, ey]; }
-      const qx = ax + (x - ax) * p, qy = ay + (y - ay) * p, rx = x + (bx - x) * p, ry = y + (by - y) * p, ex = qx + (rx - qx) * p, ey = qy + (ry - qy) * p;
-      ctx.quadraticCurveTo(qx, qy, ex, ey);
-      return [ex, ey];
+    // Lays a path along one run of a square, from u to v (0 is one edge, 1 the other). Returns where it ends.
+    function trail(c, i, a, b, u, v) {
+      const x = cx(i), y = cy(i), h = T / 2, A = [x + DX[a] * h, y + DY[a] * h], B = [x + DX[b] * h, y + DY[b] * h];
+      const at = (q, k) => (1 - q) * (1 - q) * A[k] + 2 * q * (1 - q) * [x, y][k] + q * q * B[k], bend = k => (1 - u) * (1 - v) * A[k] + ((1 - u) * v + u * (1 - v)) * [x, y][k] + u * v * B[k];
+      c.moveTo(at(u, 0), at(u, 1)); c.quadraticCurveTo(bend(0), bend(1), at(v, 0), at(v, 1));
+      return [at(v, 0), at(v, 1)];
     }
-    // Sludge, with lumps and corn going past
+    // Sludge, with lumps and corn going past. It stops short of the collars, which would hide it anyway.
     function sludge(i, r, p) {
-      const run = (w, col, gap, off) => { ctx.lineCap = gap ? 'round' : 'butt'; ctx.setLineDash(gap ? [0.01, T * gap] : []); ctx.lineDashOffset = -(g.ooze + (off || 0)) * T; ctx.strokeStyle = col; ctx.lineWidth = T * w; ctx.stroke(); };
-      trail(i, r.a, r.b, p);
+      const gap = r.b === (r.a + 2) % 4 ? 0.216 : 0.246, to = Math.min(p, 1 - gap);
+      if (to <= gap) return;
+      const run = (w, col, dash, off) => { ctx.lineCap = dash ? 'round' : 'butt'; ctx.setLineDash(dash ? [0.01, T * dash] : []); ctx.lineDashOffset = -(g.ooze + (off || 0)) * T; ctx.strokeStyle = col; ctx.lineWidth = T * w; ctx.stroke(); };
+      ctx.beginPath(); trail(ctx, i, r.a, r.b, gap, to);
       run(0.29, OUT); run(0.225, '#96552A'); run(0.15, '#B8743C', 0.34); run(0.065, '#E0A766', 0.34, 0.04);
       if (i % 2) run(0.08, '#FFD84D', 1.02, 0.18);
       ctx.setLineDash([]);
     }
+    const flowIn = i => g.tiles[i].routes.forEach(r => sludge(i, r, r === g.headRoute ? Math.min(1, g.head.p) : 1));
+    const came = (i, t) => still ? 1 : clamp((t - (i % g.L.cols + Math.floor(i / g.L.cols)) * 0.03) / 0.34, 0, 1);
+    // How a square looks when it's sitting still, or '' while it's moving and has to be drawn live
+    function resting(i, t) {
+      const p = g.tiles[i];
+      if (came(i, t) < 1 || i === g.bulgeAt) return '';
+      if (p.type === 'R') return i === g.bad ? '' : 'R';
+      if (!still && p.tw != null && t - p.tw < (p.stuck ? 0.42 : 0.24)) return '';
+      if (!still && p.routes.length && g.phase === 'flow' && g.count - p.n < 3) return ''; // just filled, still wobbling
+      return p.type + (p.locked ? 1 : 0) + p.rot + (g.run.has(i) && !p.routes.length && g.state === 'play' ? (g.linked ? 'L' : 'l') : '');
+    }
+    function drawResting(c, i, s) {
+      const x = cx(i), y = cy(i), size = T * PIPE;
+      if (s === 'R') { K.stamp(c, spr.root, x, y, T * 1.02); return; }
+      const S = spr[s.slice(0, 2)];
+      c.save(); c.translate(x, y); c.rotate(+s[2] * TAU / 4);
+      if (s[3] === 'l') { c.globalAlpha = 0.72; c.drawImage(S.glow, -size / 2, -size / 2, size, size); c.globalAlpha = 1; }
+      c.drawImage(s[3] === 'L' ? S.lit : S.dry, -size / 2, -size / 2, size, size);
+      c.restore();
+    }
+    // Repaints one square of the picture that holds everything sitting still: the hole, its pipe, and
+    // the bits of collar poking in from next door
+    function bake(i) {
+      const e = T * 0.04, px = q => Math.round(q * dpr), x = px(cx(i) - T / 2 - e), y = px(cy(i) - T / 2 - e), w = px(cx(i) + T / 2 + e) - x, h = px(cy(i) + T / 2 + e) - y;
+      if (x < 0 || y < 0 || x + w > bg.width || y + h > bg.height) { bctx.save(); bctx.beginPath(); bctx.rect(x, y, w, h); bctx.clip(); bctx.drawImage(bg, 0, 0); } else { bctx.save(); bctx.beginPath(); bctx.rect(x, y, w, h); bctx.clip(); bctx.drawImage(bg, x, y, w, h, x, y, w, h); }
+      bctx.scale(dpr, dpr);
+      for (const j of [i, neighbour(i, 0), neighbour(i, 1), neighbour(i, 2), neighbour(i, 3)]) if (j >= 0 && baked[j]) drawResting(bctx, j, baked[j]);
+      bctx.restore();
+    }
     function drawTile(i, t) {
-      const p = g.tiles[i], x = cx(i), y = cy(i), came = still ? 1 : clamp((t - (i % g.L.cols + Math.floor(i / g.L.cols)) * 0.03) / 0.34, 0, 1), size = T * PIPE;
-      if (came <= 0) return;
-      if (p.type === 'R') { K.stamp(ctx, i === g.bad ? spr.rootEek : spr.root, x, y, T * 1.02, { sx: ease.back(came), sy: ease.back(came), rot: still || i !== g.bad ? 0 : Math.sin(t * 30) * 0.04 }); return; }
+      const p = g.tiles[i], x = cx(i), y = cy(i), size = T * PIPE, q = came(i, t);
+      if (q <= 0) return;
+      if (p.type === 'R') { K.stamp(ctx, i === g.bad ? spr.rootEek : spr.root, x, y, T * 1.02, { sx: ease.back(q), sy: ease.back(q), rot: still || i !== g.bad ? 0 : Math.sin(t * 30) * 0.04 }); return; }
       const wet = p.routes.length && g.phase === 'flow' && !still ? 1 + Math.sin(t * (g.fast ? 22 : 11) - (p.n || 0) * 1.1) * 0.035 : 1;
-      const spin = clamp((t - (p.tw == null ? -9 : p.tw)) / 0.24, 0, 1), s = ease.back(came) * wet * (i === g.bulgeAt ? 1 + g.bulge * 0.26 : 1) * (still || p.stuck ? 1 : 1 + Math.sin(spin * Math.PI) * 0.1), S = spr[p.type + (p.locked ? 1 : 0)], a = turned(p);
+      const spin = clamp((t - (p.tw == null ? -9 : p.tw)) / 0.24, 0, 1), s = ease.back(q) * wet * (i === g.bulgeAt ? 1 + g.bulge * 0.26 : 1) * (still || p.stuck ? 1 : 1 + Math.sin(spin * Math.PI) * 0.1), S = spr[p.type + (p.locked ? 1 : 0)], a = turned(p);
       const layer = k => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(a); ctx.drawImage(k, -size / 2, -size / 2, size, size); ctx.restore(); };
-      // Joined up to the dunny so far
-      if (g.run.has(i) && !p.routes.length && g.state === 'play') { ctx.globalAlpha = g.linked ? (still ? 1 : 0.7 + Math.sin(t * 7 - g.run.get(i) * 0.7) * 0.3) : 0.72; layer(S.glow); ctx.globalAlpha = 1; }
-      layer(S.body);
-      if (p.routes.length) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-x, -y); p.routes.forEach(r => sludge(i, r, r === g.headRoute ? Math.min(1, g.head.p) : 1)); ctx.restore(); }
-      layer(S.top);
+      layer(g.run.has(i) && !p.routes.length && g.state === 'play' ? S.lit : S.dry);
+      if (p.routes.length) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-x, -y); flowIn(i); ctx.restore(); }
       if (i === g.bulgeAt && g.state === 'burst') { ctx.globalAlpha = clamp(g.bulge * 0.62, 0, 0.7); layer(S.hot); ctx.globalAlpha = 1; const [fx1, fy1] = belly(i); K.at(ctx, x + fx1 * s, y + fy1 * s, T * 1.2 * s, c => art.face(c, 100, 90, 1.35, { mood: 'strain', skin: '#E5745A' }), { bold: 1.2 }); }
     }
     // Where a face goes on a pipe: bends curve away from the middle of the square
@@ -640,9 +671,21 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
       fx.shove(ctx);
-      ctx.drawImage(bg, 0, 0, SW, SH);
+      const live = [];
+      for (let i = 0; i < g.tiles.length; i++) {
+        const s = resting(i, t);
+        if (baked[i] !== s) { baked[i] = s; bake(i); }
+        if (!s && i !== g.bulgeAt) live.push(i); else if (s && g.tiles[i].routes.length) live.push(-1 - i);
+      }
+      K.blit(ctx, base, 0, 0);
       drawSewer(t);
-      for (let i = 0; i < g.tiles.length; i++) if (i !== g.bulgeAt) drawTile(i, t);
+      for (const i of live) if (i < 0) flowIn(-1 - i); else drawTile(i, t);
+      // All joined up: light runs down the line to the drain
+      if (g.linked && g.state === 'play' && !g.fast && g.path.length) {
+        ctx.beginPath(); for (const [c, a, b] of g.path) trail(ctx, c, a, b, 0, 1);
+        ctx.lineCap = 'round'; ctx.setLineDash([T * 0.16, T * 0.5]); ctx.lineDashOffset = still ? 0 : -t * T * 2.4;
+        ctx.strokeStyle = 'rgba(160,96,20,0.55)'; ctx.lineWidth = T * 0.17; ctx.stroke(); ctx.strokeStyle = '#FFF7CF'; ctx.lineWidth = T * 0.1; ctx.stroke(); ctx.setLineDash([]);
+      }
       drawDunny(t);
       if (g.bulgeAt >= 0) drawTile(g.bulgeAt, t);
       // The pipe that's about to cop it: red ring, worried face, a bead of sweat
@@ -657,7 +700,7 @@
       }
       // The sludge itself, out in front
       if (g.head && g.state === 'play') {
-        const r = g.headRoute, p = Math.min(1, g.head.p), [x, y] = trail(g.head.cell, r.a, r.b, p), lx = p < 0.5 ? -DX[r.a] : DX[r.b], ly = p < 0.5 ? -DY[r.a] : DY[r.b], sq = still ? 0 : Math.sin(t * (g.fast ? 30 : 15)) * 0.07;
+        const r = g.headRoute, p = Math.min(1, g.head.p), [x, y] = (ctx.beginPath(), trail(ctx, g.head.cell, r.a, r.b, 0, p)), lx = p < 0.5 ? -DX[r.a] : DX[r.b], ly = p < 0.5 ? -DY[r.a] : DY[r.b], sq = still ? 0 : Math.sin(t * (g.fast ? 30 : 15)) * 0.07;
         K.at(ctx, x, y, T * 0.92, c => sludgy(c, { mood: g.bad !== -1 ? 'wow' : 'glee', look: [lx, ly], arms: g.bad !== -1 ? 0.35 : 1, wag: Math.sin(t * 18), shut: g.bad !== -1 ? 0 : art.blink(t, 1) }), { sx: 1 + sq, sy: 1 - sq, rot: lx * 0.2, bold: 1.25 });
       }
       fx.draw(ctx);
@@ -698,6 +741,7 @@
     // ── GAME ──
     // Follows the pipes from the front of the sludge as they sit right now.
     // Sets g.linked (the run reaches the drain), g.run (the squares joined up so far, in order) and
+    // g.path (the same, with the way in and out of each) and
     // g.bad (the square where it would burst: -1 none, -2 off the edge, otherwise a tile) but only
     // when that's the very next square.
     function look() {
@@ -708,7 +752,7 @@
         return t.routes.length > 0 || used.has(i);
       };
       let cell, side, first = true;
-      g.bad = -1; g.linked = false; g.run = new Map();
+      g.bad = -1; g.linked = false; g.run = new Map(); g.path = [];
       if (g.head) { cell = neighbour(g.head.cell, g.head.out); side = (g.head.out + 2) % 4; if (g.head.cell === drainCell() && g.head.out === 2) { g.linked = true; return; } }
       else { cell = g.src; side = 0; }
       for (let guard = 0; guard < 200; guard++) {
@@ -718,6 +762,7 @@
         const out = t.type === 'L' ? (side === t.rot ? (t.rot + 1) % 4 : t.rot) : (side + 2) % 4;
         used.set(cell, (used.get(cell) || []).concat(side % 2));
         if (!g.run.has(cell)) g.run.set(cell, g.run.size);
+        g.path.push([cell, side, out]);
         if (cell === drainCell() && out === 2) { g.linked = true; return; }
         cell = neighbour(cell, out); side = (out + 2) % 4;
       }
