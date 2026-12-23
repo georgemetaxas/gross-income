@@ -966,6 +966,11 @@
   .gik-chunk { box-shadow: 0 4px 0 #A87808, 0 8px 16px rgba(0,0,0,0.3); }
   .gik-chunk:not(:disabled):active { transform: translateY(3px) !important; box-shadow: 0 1px 0 #A87808; }
   .gik-title { -webkit-text-stroke: 7px ${OUT}; paint-order: stroke fill; letter-spacing: 2px; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
+  /* Short phones: a smaller heading, so the instructions get a look in */
+  @media (max-height: 640px) {
+    .game-root .gik-title { font-size: 56px; }
+    .game-root .gik-idle { width: 80px; height: 80px; }
+  }
   .gik-msg { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: 96%; transform: translate(-50%,-50%) rotate(-3deg); pointer-events: none;
     font-family: 'Bebas Neue', sans-serif; font-size: 46px; line-height: 1; letter-spacing: 3px; text-align: center; color: #F5C842;
     -webkit-text-stroke: 8px ${OUT}; paint-order: stroke fill; filter: drop-shadow(0 5px 0 rgba(0,0,0,0.35)); animation: gikMsg 0.42s cubic-bezier(.2,1.7,.4,1); }
