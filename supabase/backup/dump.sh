@@ -4,6 +4,8 @@
 # Needs: SUPABASE_DB_URL (session pooler URL), the supabase CLI and docker.
 set -euo pipefail
 : "${SUPABASE_DB_URL:?set SUPABASE_DB_URL}"
+# A secret pasted with a trailing newline breaks pg_dump ("database "postgres\n" does not exist")
+SUPABASE_DB_URL="$(printf %s "$SUPABASE_DB_URL" | tr -d '\r\n\t ')"
 PG_IMAGE="${PG_IMAGE:-supabase/postgres:17.12.0.002}"
 out="${1:-dump}"
 mkdir -p "$out"
