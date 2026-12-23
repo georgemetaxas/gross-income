@@ -250,6 +250,13 @@ declare
   me uuid := auth.uid();
 begin
   if me is null then raise exception 'Log in first'; end if;
+  -- A Stripe subscription that will charge again would keep billing with no account
+  -- left to unlock (the cascade deletes the entitlements row). The app hides the
+  -- button in this case; this is the server-side backstop for a stale phone.
+  if exists (select 1 from entitlements e where e.user_id = me and e.source = 'stripe'
+             and e.status in ('active', 'trialing', 'past_due') and e.expires_at > now()) then
+    raise exception 'Cancel your Golden Throne subscription first (Manage subscription), then delete your account.';
+  end if;
   update pools p set owner_id = (
       select m.user_id from pool_members m
       where m.pool_id = p.id and m.user_id <> me
