@@ -762,6 +762,12 @@
       for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - TAU / 4; oval(c, 100 + Math.cos(a) * 40, 100 + Math.sin(a) * 40, 32, 32, o.petal || '#fff'); }
       oval(c, 100, 100, 28, 28, o.mid || TONES.gold, 7);
     },
+    lock(c) {
+      line(c, 'M64 96 L64 66 Q64 28 100 28 Q136 28 136 66 L136 96', OUT, 34); line(c, 'M64 96 L64 66 Q64 28 100 28 Q136 28 136 66 L136 96', '#C9D8E2', 19);
+      box(c, 34, 88, 132, 98, 22, TONES.gold, 8);
+      oval(c, 100, 126, 15, 15, DARK); box(c, 93, 130, 14, 32, 6, DARK);
+      shine(c, 58, 106, 14, 5, 0.7, -0.3);
+    },
     bubble(c) {
       oval(c, 100, 100, 82, 82, 'rgba(170,225,255,0.28)');
       c.beginPath(); c.arc(100, 100, 82, 0, TAU); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 9; c.stroke();
@@ -932,7 +938,7 @@
             c.rotate(b.rot);
             c.beginPath(); c.rect(-r * 0.7, -r * 0.6, r * 1.4, r * 1.2); if (b.line) c.stroke(); c.fill();
           } else if (b.kind === 'ring') {
-            c.strokeStyle = b.col; c.lineWidth = r * 0.14 * (1 - p);
+            c.strokeStyle = b.col; c.lineWidth = Math.min(r * 0.14, fx.unit * 0.24) * (1 - p);
             c.beginPath(); c.arc(0, 0, r * ease.out(p), 0, TAU); c.stroke();
           }
           c.restore();
@@ -965,6 +971,8 @@
   .game-root button:not(:disabled):active { transform: scale(0.96); }
   .gik-chunk { box-shadow: 0 4px 0 #A87808, 0 8px 16px rgba(0,0,0,0.3); }
   .gik-chunk:not(:disabled):active { transform: translateY(3px) !important; box-shadow: 0 1px 0 #A87808; }
+  .gik-num { -webkit-text-stroke: 5px ${OUT}; paint-order: stroke fill; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)); }
+  .gik-chip { box-shadow: 0 3px 0 #A87808; }
   .gik-title { -webkit-text-stroke: 7px ${OUT}; paint-order: stroke fill; letter-spacing: 2px; filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35)); }
   /* Short phones: a smaller heading, so the instructions get a look in */
   @media (max-height: 640px) {
@@ -996,7 +1004,18 @@
     + `<path d="M100 18 Q106 18 109 25 L127 63 Q129 67 134 68 L174 74 Q188 77 178 88 L149 117 Q145 121 146 126 L153 167 Q154 182 141 176 L104 156 Q100 154 96 156 L59 176 Q46 182 47 167 L54 126 Q55 121 51 117 L22 88 Q12 77 26 74 L66 68 Q71 67 73 63 L91 25 Q94 18 100 18 Z" fill="#F5C842" stroke="${OUT}" stroke-width="${px < 24 ? 15 : 10}" stroke-linejoin="round"/>`
     + `<path d="M100 34 L118 72 Q121 77 127 78 L160 83 Q128 96 100 92 Q72 96 40 83 L73 78 Q79 77 82 72 Z" fill="#FFE98A"/></svg>`;
 
+  const svg = (px, attrs, d) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true" ${attrs}>${d}</svg>`;
+  const STROKE = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
+  const ICONS = {
+    play: svg('0.8em', 'fill="currentColor" style="vertical-align:-0.05em"', '<path d="M7 4.8v14.4a1.2 1.2 0 0 0 1.8 1l11.6-7.2a1.2 1.2 0 0 0 0-2L8.8 3.8A1.2 1.2 0 0 0 7 4.8z"/>'),
+    again: svg('0.85em', STROKE + ' stroke-width="3" style="vertical-align:-0.08em"', '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M7.6 2.6L6.6 7l4.4.9"/>'),
+    levels: svg(16, STROKE + ' stroke-width="2.2"', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'),
+    back: svg(18, STROKE + ' stroke-width="2.4"', '<path d="M19 12H5"/><path d="M11 18l-6-6 6-6"/>'),
+  };
+
   const ui = {
+    // Line icons for buttons: play, again, levels, back
+    icon: name => ICONS[name],
     // Small stars for level lists
     stars: (n, of) => `<span class="gik-stars" role="img" aria-label="${n} of ${of || 3} stars">${Array.from({ length: of || 3 }, (_, i) => starSvg(i < n, 15)).join('')}</span>`,
     // Big stars for the end of a level: they spin in one at a time, each with a ding
