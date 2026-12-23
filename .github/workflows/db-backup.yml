@@ -1,0 +1,65 @@
+# Nightly encrypted backup of the live Supabase database to Cloudflare R2, then a
+# restore check from that copy. A failed run emails George (GitHub's default for
+# scheduled runs). How to restore: supabase/backup/README.md.
+# This repo is public, so run logs are too: nothing here may print data or counts.
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '0 16 * * *' # 3 am Melbourne (AEDT), 2 am in winter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: db-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_ENDPOINT: https://e5fbbec776593cbd39e5b1be11c3c04b.r2.cloudflarestorage.com
+      BUCKET: gross-income-backups-au
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 doesn't take the newer AWS CLI checksums
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+
+      - name: Dump the live database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase/backup/dump.sh dump
+
+      - name: Encrypt and upload to R2
+        run: |
+          day=$(TZ=Australia/Melbourne date +%F)
+          tar -czf - dump | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase-fd 3 -o backup.tar.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf dump
+          aws s3 cp backup.tar.gz.gpg "s3://$BUCKET/daily/$day.tar.gz.gpg" --endpoint-url "$R2_ENDPOINT" --no-progress
+          # The 1st of each month is also kept for a year
+          if [ "$(TZ=Australia/Melbourne date +%d)" = 01 ]; then
+            aws s3 cp backup.tar.gz.gpg "s3://$BUCKET/monthly/$day.tar.gz.gpg" --endpoint-url "$R2_ENDPOINT" --no-progress
+          fi
+          rm backup.tar.gz.gpg
+          echo "KEY=daily/$day.tar.gz.gpg" >> "$GITHUB_ENV"
+
+      - name: Restore check, from the copy in R2
+        run: |
+          aws s3 cp "s3://$BUCKET/$KEY" check.gpg --endpoint-url "$R2_ENDPOINT" --no-progress
+          gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-fd 3 check.gpg 3<<<"$BACKUP_PASSPHRASE" | tar -xzf -
+          supabase/backup/verify.sh dump
+
+      - name: Clean up
+        if: always()
+        run: rm -rf dump check.gpg backup.tar.gz.gpg
