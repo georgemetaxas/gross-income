@@ -894,7 +894,7 @@
       el = document.createElement('div');
       el.className = 'gi-paused';
       el.setAttribute('role', 'button');
-      el.innerHTML = '<b>Paused 🧻</b><span>Tap to carry on</span>';
+      el.innerHTML = (window.GIKit ? window.GIKit.pic('roll', 96, { mood: 'sleepy' }) : '') + '<b>Paused</b><span>Tap to carry on</span>';
       root.appendChild(el);
     }
     const go = e => {
@@ -912,6 +912,9 @@
   let game = null;
   let gameOpenId = 0; // bumps on every open and close, so a slow load can't mount a game that was already closed
   const gameScripts = {};
+  // Sounds, cartoon art and effects shared by every game. ?v= goes up when the games need a newer
+  // kit, so a phone never runs a new game with an old kit from its cache.
+  const GAME_KIT = 'games/kit.js?v=1';
 
   // ── GAME STATS ──
   // Anonymous counts so we can see which games get played: one 'open' row when a
@@ -1136,18 +1139,20 @@
     }
   });
 
-  function loadGame(gm) {
-    if (window[gm.global]) return Promise.resolve();
-    if (!gameScripts[gm.id]) {
-      gameScripts[gm.id] = new Promise((resolve, reject) => {
+  function loadGameScript(src) {
+    if (!gameScripts[src]) {
+      gameScripts[src] = new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = gm.file;
+        s.src = src;
         s.onload = resolve;
-        s.onerror = () => { delete gameScripts[gm.id]; reject(); };
+        s.onerror = () => { delete gameScripts[src]; reject(); };
         document.body.appendChild(s);
       });
     }
-    return gameScripts[gm.id];
+    return gameScripts[src];
+  }
+  function loadGame(gm) {
+    return Promise.all([loadGameScript(GAME_KIT), loadGameScript(gm.file)]);
   }
 
   async function openGame(id) {
