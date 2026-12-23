@@ -919,7 +919,9 @@
           } else if (b.kind === 'puff') {
             const k = r * (0.6 + p * 1.2);
             c.globalAlpha *= 0.85; c.rotate(b.rot);
-            c.beginPath(); c.arc(0, 0, k, 0, TAU); c.arc(k * 0.8, k * 0.2, k * 0.66, 0, TAU); c.arc(-k * 0.7, k * 0.3, k * 0.6, 0, TAU); c.fill();
+            c.beginPath(); c.arc(0, 0, k, 0, TAU); c.moveTo(k * 1.46, k * 0.2); c.arc(k * 0.8, k * 0.2, k * 0.66, 0, TAU); c.moveTo(-k * 0.1, k * 0.3); c.arc(-k * 0.7, k * 0.3, k * 0.6, 0, TAU);
+            if (b.line) { c.strokeStyle = 'rgba(63,35,12,0.5)'; c.lineWidth = Math.min(k * 0.22, fx.unit * 0.14); c.stroke(); }
+            c.fill();
           } else if (b.kind === 'star') {
             c.rotate(b.rot);
             c.beginPath();
