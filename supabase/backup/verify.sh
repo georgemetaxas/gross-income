@@ -15,7 +15,15 @@ q() { docker exec -i -e PGPASSWORD=check "$name" psql -h localhost -U supabase_a
 # Swap the image's auth tables for the live layout, then the documented restore
 q -c 'set client_min_messages = warning; drop schema auth cascade' >/dev/null
 q < "$dir/auth-schema.sql" >/dev/null
-cat "$dir/roles.sql" "$dir/schema.sql" <(echo 'SET session_replication_role = replica;') "$dir/data.sql" \
+# A bare image also lacks Supabase's storage/realtime/vault tables (a real Supabase project
+# has them), so the check loads only the auth and public data, which is what matters here.
+awk '
+  inblock { if (keep) print; if ($0 == "\\.") inblock = 0; next }
+  /^COPY "/ { split($2, a, "\""); keep = (a[2] == "auth" || a[2] == "public"); inblock = 1; if (keep) print; next }
+  /pg_catalog\.setval/ { if ($0 ~ /setval\(.("auth"|"public")\./) print; next }
+  /^(SET|SELECT pg_catalog.set_config)/ { print }
+' "$dir/data.sql" > "$dir/data.check.sql"
+cat "$dir/roles.sql" "$dir/schema.sql" <(echo 'SET session_replication_role = replica;') "$dir/data.check.sql" \
   | q --single-transaction >/dev/null
 q < "$here/../schema.sql" >/dev/null
 q -tA < "$here/counts.sql" > "$dir/counts.restored.txt"
