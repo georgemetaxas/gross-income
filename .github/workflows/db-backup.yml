@@ -36,8 +36,10 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           missing=""
-          for n in SUPABASE_DB_URL R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY BACKUP_PASSPHRASE; do
-            [ -n "$(printenv "$n" | tr -d '[:space:]')" ] || missing="$missing $n"
+          # Env name = secret name (the R2 keys arrive as the AWS_* variables above)
+          for pair in SUPABASE_DB_URL=SUPABASE_DB_URL AWS_ACCESS_KEY_ID=R2_ACCESS_KEY_ID \
+                      AWS_SECRET_ACCESS_KEY=R2_SECRET_ACCESS_KEY BACKUP_PASSPHRASE=BACKUP_PASSPHRASE; do
+            [ -n "$(printenv "${pair%%=*}" | tr -d '[:space:]')" ] || missing="$missing ${pair#*=}"
           done
           [ -z "$missing" ] || { echo "::error::Missing GitHub secrets:$missing"; exit 1; }
 
