@@ -242,7 +242,7 @@
       if (!r.width || !r.height) return;
       scale = Math.min(r.width / W, r.height / H);
       dpr = Math.min(window.devicePixelRatio || 1, 3);
-      const cw = Math.round(W * scale), ch = Math.round(H * scale);
+      const cw = Math.floor(W * scale), ch = Math.floor(H * scale); // never bigger than what's drawn, or the last row smears
       el.canvas.width = cw * dpr; el.canvas.height = ch * dpr;
       el.canvas.style.width = cw + 'px'; el.canvas.style.height = ch + 'px';
       const k = scale * dpr, look = [[-0.8, 0.8], [0, 0.95], [0.8, 0.8]];
