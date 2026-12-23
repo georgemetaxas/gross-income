@@ -8,7 +8,7 @@
 // window.Sharts.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K;
 
   // Everything runs in a world 300 wide, scaled to fit the screen. Its height
@@ -46,8 +46,6 @@
       wall: ['#C4606A', '#AF4F5A', '#672832'], crowd: ['pizza', 'coffee', 'beans'], tags: ['I MISS U PAPER', 'DAVE AGAIN'] },
   ];
   const PROGRESS_KEY = 'gi.sharts.v1';
-  // Branch previews and localhost open every level for testing
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   // Where a dart landed, relative to the board centre → { pts, label, ring }
   function scoreAt(dx, dy) {
@@ -88,7 +86,6 @@
   .sh-title { font-family: 'Bebas Neue', sans-serif; font-size: min(64px, 15.9vw); line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
   .sh-title.amber { color: #ff9440; }
   .sh-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
-  .sh-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
   .sh-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
   .sh-rings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
@@ -96,17 +93,6 @@
   .sh-ring .gik-i { flex-shrink: 0; }
   .sh-ring b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
   .sh-ring span { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--muted, #a08060); line-height: 1.3; display: block; }
-  .sh-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .sh-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .sh-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .sh-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .sh-level-t { flex: 1; min-width: 0; }
-  .sh-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .sh-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .sh-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .sh-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .sh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .sh-grid .sh-val { font-size: min(32px, 7.6vw); }
   .sh-btn { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208;
@@ -120,8 +106,6 @@
     .sh-hud { gap: 6px; padding: 8px 10px; }
     .sh-val { font-size: 21px; }
     .sh-lbl { letter-spacing: 1px; }
-    .sh-level { gap: 8px; padding: 10px; }
-    .sh-play { min-width: 56px; padding: 8px; font-size: 16px; letter-spacing: 1px; }
   }
   `;
 
@@ -229,6 +213,41 @@
     // Finger and thumb on the barrel
     cap(-13 - q * 8, 4 - q * 13, 28, 13, -0.22 + q * 0.35);
     cap(17 + q * 7, 2 - q * 7, 30, 14, 0.62 - q * 1.3);
+  }
+  const put = (c, x, y, k, draw, rot) => { c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(k, k); draw(c); c.restore(); };
+  // Pictures for the instructions
+  function demo(c, { k }) {
+    const { line, frame, star } = K.art, [a, b, grout] = LEVELS[0].wall;
+    frame(c, () => {
+      K.tiles(c, 200, 200, 42, a, b, grout);
+      if (k === 0) {
+        K.at(c, 58, 64, 190, x => drawBoard(x, 200, {}));
+        const d = 'M106 46 L164 46 M119 33 L105 46 L119 59 M151 33 L165 46 L151 59';
+        line(c, d, K.OUT, 19); line(c, d, '#FFE25A', 8);
+        put(c, 112, 92, 0.8, x => glove(x, 0, { mood: 'happy', look: [-0.8, -0.6] }));
+      } else if (k === 1) {
+        K.at(c, 100, 100, 236, x => drawBoard(x, 200, {}));
+        for (const [x, y, z] of [[62, 62, 34], [142, 66, 28], [56, 126, 26]]) K.at(c, x, y, z, star, { bold: 1.5 });
+        put(c, 100, 100, 3.1, x => dart(x, { mood: 'glee' }));
+      } else {
+        for (const [x, y] of [[36, 52], [34, 98], [44, 144], [146, 36], [160, 76]]) { const d = `M${x} ${y} l9 9 l-9 9 l9 9 l-9 9`; line(c, d, K.OUT, 15); line(c, d, '#FFFFFF', 6); }
+        put(c, 88, 66, 0.92, x => glove(x, 0, { mood: 'scared' }));
+      }
+    });
+  }
+  // Each night at the dunny: same board, different trouble
+  function nightPic(c, { i }) {
+    const { line, frame, curry, chilli } = K.art, [a, b, grout] = LEVELS[i].wall;
+    frame(c, () => {
+      K.tiles(c, 200, 200, 42, a, b, grout);
+      const swing = i === 3 ? 0.3 : 0;
+      if (swing) for (const s of [-1, 1]) for (const r of [84, 98]) { c.beginPath(); c.arc(100, 96, r, s < 0 ? Math.PI - 0.5 : -0.5, s < 0 ? Math.PI + 0.5 : 0.5); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 6; c.stroke(); }
+      K.at(c, 100, 98, 176, x => drawBoard(x, 200, {}), { rot: swing });
+      if (i === 0) put(c, 100, 98, 2.6, x => dart(x, { mood: 'glee' }));
+      if (i === 1) { K.at(c, 134, 148, 96, x => curry(x, { plain: true }), { bold: 1.4 }); K.at(c, 56, 150, 80, x => chilli(x, { plain: true }), { bold: 1.4 }); }
+      if (i === 2) for (const d of ['M4 66 L120 66 Q150 66 150 46 Q150 30 132 32', 'M4 102 L150 102 Q184 102 184 78 Q184 60 164 64', 'M4 138 L106 138 Q134 138 134 158 Q134 172 118 170']) { line(c, d, K.OUT, 19); line(c, d, '#FFFFFF', 9); }
+      if (i === 4) K.words(c, '301', 100, 104, 104, '#FFE25A', { lw: 22 });
+    }, 10);
   }
 
   function play(root, opts) {
@@ -652,38 +671,33 @@
     const progress = () => K.load(PROGRESS_KEY, { unlocked: 0, stars: [], best: [] });
     // Best for score levels = highest score; for count levels = fewest darts
     const bestText = (L, b) => L.mode === 'count' ? b + ' darts' : b.toLocaleString('en-US');
-    const ringRow = (only, name, desc) => `<div class="sh-ring">${K.pic(c => drawBoard(c, 200, { only }), 40, { only }, 'sh-ring')}<div><b>${name}</b><span>${desc}</span></div></div>`;
+    const ringRow = (pic, name, desc) => `<div class="sh-ring">${pic}<div><b>${name}</b><span>${desc}</span></div></div>`;
+    const ring = only => K.pic(c => drawBoard(c, 200, { only }), 40, { only }, 'sh-ring');
+    const dotted = c => { c.beginPath(); c.arc(100, 100, 62, 0, K.TAU); c.setLineDash([26, 23]); c.lineCap = 'round'; c.strokeStyle = '#FFFFFF'; c.lineWidth = 15; c.stroke(); c.setLineDash([]); };
 
     function titleScreen() {
       g.state = 'title';
       el.msg.hidden = true;
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      K.ui.show(el.screen, `
-        <div class="sh-hero"><img class="game-hero-art gik-idle" src="icons/games/sharts.svg" alt="" width="112" height="112"></div>
-        <div class="sh-title gik-title">Sharts</div>
-        <div class="sh-sub">Darts for the dunny</div>
-        <div class="sh-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="sh-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="sh-level-n gik-num">${i + 1}</div>
-            <div class="sh-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + bestText(L, p.best[i]) : '') : 'Beat level ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="sh-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="sh-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="sh-box" style="margin-top:8px">
-          <div class="sh-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="sh-instr-text">Put your thumb anywhere and drag to move the aim. Let go to throw. Your hand wobbles, so let go when the aim drifts over what you want. Hold too long and the shakes get worse.</div>
-          <div class="sh-instr-text">Three darts a round. When there's a draught, the dotted ring shows where it'll blow your dart. 301 Blowout: count down to exactly 0. Go under and it's a bust.</div>
-          <div class="sh-lbl" style="margin:4px 0 8px">The board</div>
+      K.ui.title(el.screen, {
+        id: 'sharts', name: 'Sharts', sub: 'Darts for the dunny', glow: 'rgba(245,200,66,0.45)',
+        how: {
+          draw: demo, key: 'sh-demo', line: ['Hit the score before you run out of darts.'],
+          pics: [[{ k: 0 }, 'Drag', 'to move the aim'], [{ k: 1 }, 'Let go', 'to throw'], [{ k: 2 }, "Don't dither", 'or you get the shakes']],
+        },
+        levels: LEVELS, pic: nightPic, stars: p.stars, best: i => p.best[i] && bestText(LEVELS[i], p.best[i]), play: startLevel,
+        more: `<div class="sh-box">
+          <div class="sh-lbl" style="margin-bottom:8px">The board</div>
           <div class="sh-rings">
-            ${ringRow('bull', 'Bullshart · 50', 'the gold plughole')}
-            ${ringRow('outer', 'Outer bull · 25', 'green ring around it')}
-            ${ringRow('triple', 'Triple ring', 'inner thin ring, 3×')}
-            ${ringRow('double', 'Double ring', 'outer thin ring, 2×')}
+            ${ringRow(ring('bull'), 'Bullshart · 50', 'the gold plughole')}
+            ${ringRow(ring('outer'), 'Outer bull · 25', 'green ring around it')}
+            ${ringRow(ring('triple'), 'Triple ring', 'inner thin ring, 3×')}
+            ${ringRow(ring('double'), 'Double ring', 'outer thin ring, 2×')}
+            ${ringRow(K.pic(dotted, 40, {}, 'sh-dotted'), 'Dotted ring', 'where the draught blows it')}
+            ${ringRow(K.pic(c => K.words(c, '301', 100, 106, 112, '#F5C842', { lw: 24 }), 40, {}, 'sh-301'), '301 Blowout', 'down to 0, no lower')}
           </div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+        </div>`,
+      });
       draw();
     }
 

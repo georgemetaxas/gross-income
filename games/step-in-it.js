@@ -7,7 +7,7 @@
 // window.StepInIt.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K;
 
   // Add a level by adding a line. par = seconds for 3 stars (2 stars inside double).
@@ -32,9 +32,6 @@
     'Should have brought the bags.',
     "Every dog in the park saw that.",
   ];
-  // Branch previews unlock every level so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
-
   const rnd = n => Math.floor(Math.random() * n);
 
   const CSS = `
@@ -77,22 +74,6 @@
   .si-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .si-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
-  .si-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
-  .si-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 10px; text-align: center; }
-  .si-demo img { width: 100%; max-width: 84px; height: auto; margin-bottom: 3px; }
-  .si-demo b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .si-demo span { font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.3; color: var(--muted, #a08060); display: block; }
-  .si-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .si-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .si-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .si-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .si-level-t { flex: 1; min-width: 0; }
-  .si-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .si-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .si-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .si-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .si-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .si-grid .si-val { font-size: min(32px, 7.6vw); }
   .si-quip { font-size: 15px; line-height: 1.4; margin: -4px 0 14px; opacity: 0.9; }
@@ -167,16 +148,32 @@
     shine(c, 58, 122, 6, 22, 0.55, 0.2);
   }
   // Pictures for the instructions
-  function demo(c, o) {
-    const { box, line } = K.art;
-    const turf = (x, y, s) => { box(c, x, y, s, s, 10, ['#8EDB70', '#5DB955'], 6); line(c, `M${x + s * 0.25} ${y + s * 0.75} l-4 -12 M${x + s * 0.32} ${y + s * 0.75} l3 -15`, '#3E8F3E', 5, 0.7); };
-    const dirt = (x, y, s) => box(c, x, y, s, s, 10, ['#EBD6A8', '#DCC08C'], 6);
-    if (o.k === 0) { turf(24, 56, 132); K.at(c, 112, 74, 136, x => shoe(x), { rot: -0.2 }); }
-    else if (o.k === 1) {
-      dirt(100, 100, 82); K.words(c, '2', 141, 146, 74, NUM_INK[2], { lw: 15 });
-      turf(14, 14, 82); turf(100, 14, 82); turf(14, 100, 82);
-      K.at(c, 55, 55, 72, x => K.art.poo(x, { mood: 'cheeky' }), { bold: 1.2 }); K.at(c, 141, 55, 72, x => K.art.poo(x, { mood: 'smug' }), { bold: 1.2 });
-    } else { turf(24, 44, 142); K.at(c, 98, 104, 122, x => bag(x)); }
+  function demo(c, { k }) {
+    const { box, line, frame, poo, hand } = K.art, G = LEVELS[0].turf;
+    const square = (x, y, s, cols) => { c.fillStyle = K.art.shade(c, cols, y, y + s); c.fillRect(x, y, s, s); };
+    const turf = (x, y, s, n) => { square(x, y, s, G[n % 2]); line(c, `M${x + s * 0.2} ${y + s * 0.3} l-4 -12 M${x + s * 0.27} ${y + s * 0.3} l3 -15`, '#3E8F3E', 5, 0.7); };
+    frame(c, () => {
+      for (const [x, y, n] of [[14, 14, 0], [100, 14, 1], [14, 100, 1], [100, 100, 0]]) turf(x, y, 86, n);
+      if (k === 0) K.at(c, 108, 92, 142, shoe, { rot: -0.16 });
+      else if (k === 1) {
+        square(100, 100, 86, ['#EBD6A8', '#DCC08C']); box(c, 100, 100, 100, 100, 0, null, 6);
+        K.words(c, '2', 142, 146, 76, NUM_INK[2], { lw: 15 });
+        K.at(c, 58, 60, 72, x => poo(x, { mood: 'cheeky' }), { bold: 1.2 }); K.at(c, 142, 58, 72, x => poo(x, { mood: 'smug' }), { bold: 1.2 });
+      } else { K.at(c, 92, 84, 118, bag); K.at(c, 140, 152, 92, hand, { rot: -0.35, bold: 1.15 }); }
+    });
+  }
+  // Each park, and how much of it is mined
+  const MINES = [[158, 160, 40], [34, 170, 34], [180, 122, 26], [132, 178, 34], [22, 130, 26], [150, 118, 24], [102, 184, 30]];
+  function parkPic(c, { i }) {
+    const L = LEVELS[i], { box, line, puffs, shade, frame, poo } = K.art;
+    frame(c, () => {
+      c.fillStyle = shade(c, L.sky, 10, 96); c.fillRect(0, 0, 200, 100);
+      box(c, 156, 60, 14, 44, 3, K.TONES.wood, 5); puffs(c, [[163, 40, 24], [146, 58, 19], [180, 58, 19]], L.tree, 18, 78, 6);
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { c.fillStyle = shade(c, L.turf[(r + q) % 2], 96 + r * 34, 130 + r * 34); c.fillRect(q * 36 - 8, 96 + r * 34, 36, 34); }
+      line(c, 'M0 96 L200 96', K.OUT, 6);
+      K.at(c, 84, 168, 128, x => dog(x, { mood: ['happy', 'smug', 'glee'][i], look: [0.5, 0.4], wag: 0.4 }), { foot: true, bold: 1.2 });
+      for (const [x, y, s] of MINES.slice(0, [2, 4, 7][i])) K.at(c, x, y, s, x => poo(x, { plain: true }), { bold: 1.5 });
+    }, 10);
   }
 
   // ── PARK ──
@@ -567,8 +564,10 @@
       afterMove(i);
     }
 
+    let told = false;
     function toggleBag(i) {
       if (g.open[i]) return;
+      if (!g.bag[i] && !told) { told = true; if (!progress().stars[0]) toast('Bagged them all round a number? Tap the number.', 3200); }
       g.bag[i] = g.bag[i] ? 0 : 1;
       g.bags += g.bag[i] ? 1 : -1;
       g.bagAt[i] = g.t;
@@ -631,27 +630,14 @@
       clearInterval(timer);
       clearTimeout(endTimer);
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      const pic = (k, name, desc) => `<div>${K.pic(demo, 84, { k }, 'si-demo')}<b>${name}</b><span>${desc}</span></div>`;
-      K.ui.show(el.screen, `
-        <div class="si-hero"><img class="game-hero-art gik-idle" src="icons/games/step-in-it.svg" alt="" width="112" height="112"></div>
-        <div class="si-title gik-title">Step In It</div>
-        <div class="si-sub">Cross the dog park, keep your shoes clean</div>
-        <div class="si-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="si-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="si-level-n gik-num">${i + 1}</div>
-            <div class="si-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + clock(p.best[i]) : '') : 'Clear level ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="si-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="si-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="si-box" style="margin-top:8px">
-          <div class="si-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="si-demo">${pic(0, 'Tap', 'to step on the grass')}${pic(1, 'Numbers', 'poos touching that square')}${pic(2, 'Hold', 'to bag a poo')}</div>
-          <div class="si-instr-text">A number tells you how many dog poos are hiding in the 8 squares around it. Sure there's one there? Bag it. Tap a number with all its poos bagged to step round them fast.</div>
-          <div class="si-instr-text">Uncover every clean square to win. Step in one and it's all over your shoe.</div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+      K.ui.title(el.screen, {
+        id: 'step-in-it', name: 'Step In It', sub: 'Cross the dog park, keep your shoes clean', glow: 'rgba(245,200,66,0.4)',
+        how: {
+          draw: demo, key: 'si-demo', line: ['Clear every clean square to win.', "Step in one and it's all over your shoe."],
+          pics: [[{ k: 0 }, 'Tap', 'to step on the grass'], [{ k: 1 }, 'Numbers', 'poos touching that square'], [{ k: 2 }, 'Hold', 'to bag a poo']],
+        },
+        levels: LEVELS, pic: parkPic, beat: 'Clear', stars: p.stars, best: i => p.best[i] && clock(p.best[i]), play: startLevel,
+      });
     }
 
     function win(i) {

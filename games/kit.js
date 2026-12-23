@@ -6,7 +6,7 @@
 // If you change something the games rely on, bump v here, GAME_KIT in app.js and NEED in the
 // games that use it, so nobody runs a new game with an old kit out of their phone's cache.
 (function () {
-  const V = 1;
+  const V = 2;
   if (window.GIKit && window.GIKit.v >= V) return;
 
   const TAU = Math.PI * 2;
@@ -703,7 +703,8 @@
       oval(c, 100, 58, 54, 19, '#EEF4F8', 7);
       oval(c, 100, 60, 43, 13, '#B4461F', 4);
       [[78, 58, 0.4], [98, 63, -0.3], [118, 57, 0.6], [94, 53, 0], [112, 65, 0.2]].forEach(([x, y, r]) => { oval(c, x, y, 10, 6, ['#F2935A', '#C85F2C'], 3, r); });
-      if (!o.plain) face(c, 100, 124, 0.86, Object.assign({ skin: '#36A0B0' }, o));
+      if (o.plain) { oval(c, 102, 132, 34, 22, ['#FFF8EC', '#EAD9BB'], 5); [[88, 134, -0.5], [104, 126, 0.3], [115, 138, -0.2]].forEach(([x, y, r]) => oval(c, x, y, 10, 6.5, ['#F2935A', '#C85F2C'], 3.5, r)); }
+      else face(c, 100, 124, 0.86, Object.assign({ skin: '#36A0B0' }, o));
       shine(c, 58, 128, 4, 20, 0.6);
     },
     taco(c, o) {
@@ -738,7 +739,8 @@
       ink(c, 'M40 74 L46 158 Q48 178 70 178 L122 178 Q144 178 146 158 L152 74 Z', TONES.roll, 74, 178);
       oval(c, 96, 74, 56, 17, '#fff', 7); oval(c, 96, 76, 45, 11, '#5A3114', 4); shine(c, 82, 73, 14, 3, 0.4);
       line(c, 'M74 50 Q62 38 74 26 Q84 16 76 6 M104 50 Q92 38 104 26 Q114 16 106 6', '#fff', 7, 0.55);
-      if (!o.plain) face(c, 96, 116, 0.92, Object.assign({ skin: '#E9DDCB' }, o));
+      if (o.plain) { oval(c, 98, 134, 16, 23, ['#A8632F', '#6B3A17'], 6, 0.5); line(c, 'M107 116 Q92 128 100 136 Q106 144 89 152', '#3F1F0B', 5); }
+      else face(c, 96, 116, 0.92, Object.assign({ skin: '#E9DDCB' }, o));
       shine(c, 56, 126, 4, 20, 0.8, -0.06);
     },
     curry(c, o) {
@@ -764,6 +766,18 @@
       for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - TAU / 4; oval(c, 100 + Math.cos(a) * 46, 100 + Math.sin(a) * 46, 38, 38, o.petal || '#fff', 7); }
       for (let k = 0; k < 5; k++) { const a = k * TAU / 5 - TAU / 4; oval(c, 100 + Math.cos(a) * 40, 100 + Math.sin(a) * 40, 32, 32, o.petal || '#fff'); }
       oval(c, 100, 100, 28, 28, o.mid || TONES.gold, 7);
+    },
+    // A white glove, pointing up. The fingertip is at 95, 16.
+    hand(c) {
+      box(c, 72, 156, 72, 32, 9, TONES.red, 7); line(c, 'M78 170 L138 170', '#fff', 5, 0.5);
+      ink(c, 'M78 104 L78 34 Q78 16 95 16 Q112 16 112 34 L112 82 Q122 74 132 82 Q146 78 150 90 Q160 96 158 112 L156 134 Q152 164 122 164 L94 164 Q74 162 62 142 L42 116 Q34 102 46 96 Q56 92 66 102 Z', ['#FFFFFF', '#D3DEE8'], 16, 164, 8);
+      line(c, 'M112 84 L112 108 M133 84 L132 108', OUT, 6); shine(c, 88, 40, 4, 12, 0.9);
+    },
+    // A picture in a rounded frame, for instructions and level lists. paint(c) fills the inside; gap = space around it.
+    frame(c, paint, gap) {
+      const k = gap == null ? 16 : gap, w = 200 - k * 2;
+      c.save(); box(c, k, k, w, w, 20, null, 0); c.clip(); paint(c); c.restore();
+      box(c, k, k, w, w, 20, null, 8);
     },
     lock(c) {
       line(c, 'M64 96 L64 66 Q64 28 100 28 Q136 28 136 66 L136 96', OUT, 34); line(c, 'M64 96 L64 66 Q64 28 100 28 Q136 28 136 66 L136 96', '#C9D8E2', 19);
@@ -1007,7 +1021,7 @@
     .game-root .gik-idle { width: 80px; height: 80px; }
   }
   /* The title screen of a game with levels: how to play, then one Play button */
-  .gik-top { flex-shrink: 0; line-height: 1; }
+  .gik-top { position: relative; flex-shrink: 0; line-height: 1; }
   .gik-name { font-family: 'Bebas Neue', sans-serif; font-size: min(64px, 15.9vw); line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
   .gik-tag { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .gik-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px; padding: 12px 14px; text-align: left; margin-bottom: 10px; }
@@ -1016,11 +1030,14 @@
   .gik-how img { width: 100%; max-width: 84px; height: auto; margin-bottom: 3px; }
   .gik-how b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 18px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
   .gik-how span { display: block; font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.3; text-wrap: balance; color: var(--muted, #a08060); }
-  .gik-line { font-size: 14px; line-height: 1.4; text-align: center; text-wrap: balance; margin: 9px 0 0; }
+  .gik-line { font-size: 14px; line-height: 1.4; text-align: center; margin: 9px 0 0; }
+  .gik-line span { display: inline-block; text-wrap: balance; }
   .gik-lv { border: 1.5px solid rgba(245,200,66,0.45); }
   .gik-lv-now { display: flex; align-items: center; gap: 12px; min-height: 72px; }
   .gik-lv-now > img { flex-shrink: 0; }
   .gik-lv-t { flex: 1; min-width: 0; }
+  .gik-lv-t .gik-lbl { display: flex; justify-content: space-between; }
+  .gik-lv-t .gik-lbl span { color: var(--green, #4caf6e); }
   .gik-lv-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 27px; font-weight: 400; letter-spacing: 1px; line-height: 1.05; margin: 3px 0 2px; }
   .gik-lv-t p { font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.35; color: var(--muted, #a08060); margin: 0; }
   .gik-lv-go { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208; font-family: 'Bebas Neue', sans-serif;
@@ -1033,6 +1050,7 @@
   .gik-lv-n.shut { background: transparent; border-color: rgba(224,123,0,0.25); color: var(--muted, #a08060); font-size: 19px; }
   .gik-lv-n.on { border-color: var(--gold, #f5c842); box-shadow: 0 0 0 1.5px var(--gold, #f5c842); }
   .gik-lv-n .gik-stars { gap: 0; }
+  .gik-lv-n small { font-size: 13px; letter-spacing: 0.5px; color: var(--green, #4caf6e); }
   .gik-lv-next { font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.35; color: var(--muted, #a08060); text-align: center; margin: 10px 0 0; }
   .gik-lv-next b { font-weight: 500; color: var(--cream, #f5ead6); }
   /* All of it on one screen, or at least the Play button, however short the phone */
@@ -1058,6 +1076,7 @@
     .gik-lv-go { padding: 8px 14px; margin-top: 8px; }
   }
   @media (max-height: 600px) { .gik-top { display: none; } }
+  @media (max-width: 359px) { .gik-lv-row { gap: 4px; } .gik-lv-n .gik-stars svg { width: 9.5px; height: 9.5px; } }
   .gik-swap { animation: gikSwap 0.28s cubic-bezier(.2,1.5,.4,1); }
   @keyframes gikSwap { from { opacity: 0; transform: translateX(14px) scale(0.96); } }
   .gik-msg { position: absolute; left: 50%; top: 50%; z-index: 1; width: max-content; max-width: 96%; transform: translate(-50%,-50%) rotate(-3deg); pointer-events: none;
@@ -1073,12 +1092,10 @@
     .gik-big .on, .gik-in > *, .gik-idle, .gik-msg, .gik-hudpop, .gik-swap { animation: none; }
     .game-root button, .game-root button:active { transition: none; }
   }`;
-  if (!document.getElementById('gik-style')) {
-    const s = document.createElement('style');
-    s.id = 'gik-style';
-    s.textContent = CSS;
-    document.head.appendChild(s);
-  }
+  // An app left open through an update may still have an older kit's styles, so these take their place
+  const style = document.getElementById('gik-style') || document.head.appendChild(document.createElement('style'));
+  style.id = 'gik-style';
+  style.textContent = CSS;
 
   const SPEAKER = '<path d="M4 9.5v5h3.4L12 18.8V5.2L7.4 9.5z" fill="currentColor" stroke-linejoin="round"/>';
   const starSvg = (on, px, delay) => `<svg class="${on ? 'on' : 'off'}" width="${px}" height="${px}" viewBox="6 8 188 180" aria-hidden="true"${delay ? ` style="animation-delay:${delay}s"` : ''}>`
@@ -1164,26 +1181,28 @@
       screen.hidden = false;
       screen.scrollTop = 0;
     },
-    // Three pictures and a line: how to play, at a glance. pics: [[what draw needs, name, what it means], ...]
+    // Three pictures and a couple of short sentences: how to play, at a glance.
+    // pics: [[what draw needs, name, what it means], ...], line: [a sentence, another]
     how: h => `<div class="gik-box"><div class="gik-lbl">Instructions</div>
       <div class="gik-how">${h.pics.map(([p, name, text]) => `<div>${pic(h.draw, 84, p, h.key)}<b>${name}</b><span>${text}</span></div>`).join('')}</div>
-      ${h.line ? `<p class="gik-line">${h.line}</p>` : ''}</div>`,
+      <p class="gik-line">${[].concat(h.line).map(t => `<span>${t}</span>`).join(' ')}</p></div>`,
     // The title screen of every game with levels: what it is, how to play, then one Play button for the level you're up to.
     // A level opens once the one before it is beaten. Tap any number to see what's in it, locked or not.
     // (Saves also hold an "unlocked" number. Nothing here reads it, but the first version of the games did.)
-    //   id, name, sub, glow   the art and words up top (hero(host) can draw its own art instead)
+    //   id, name, sub, glow   the art and words up top. hero(host, size) can draw something livelier instead.
     //   how                   see above, for the games that need explaining
     //   levels, stars         [{ name, sub }] and how many stars you've got on each
-    //   pic(c, { i })         a little picture of each level, kept under key
-    //   best(i)               your record on a level, in words
+    //   pic(c, { i })         a little picture of each level
+    //   best(i)               your record on a level, in words, if you've got one
+    //   mark(i)               what goes under a beaten level's number in a game without stars
     //   word, beat            'Level' and 'Beat' unless told
     //   play(i), more         starts a level, and anything else to show underneath
     title(screen, o) {
       const L = o.levels, stars = o.stars || [], word = o.word || 'Level', low = word.toLowerCase(), last = L.length - 1;
       const done = i => !!stars[i], open = i => ALL_LEVELS || !i || done(i) || done(i - 1);
       const upTo = L.findIndex((_, i) => open(i) && !done(i)), more = L.findIndex((_, i) => stars[i] < 3);
-      const tile = (l, i) => `<button type="button" class="gik-lv-n${open(i) ? '' : ' shut'}" data-lv="${i}" aria-label="${word} ${i + 1}, ${l.name}${done(i) ? `, ${stars[i]} of 3 stars` : open(i) ? '' : ', locked'}">
-        ${i + 1}${done(i) ? `<span class="gik-stars">${[0, 1, 2].map(k => starSvg(k < stars[i], 12)).join('')}</span>` : open(i) ? '' : pic('lock', 14)}</button>`;
+      const tile = (l, i) => `<button type="button" class="gik-lv-n${open(i) ? '' : ' shut'}" data-lv="${i}" aria-label="${word} ${i + 1}, ${l.name}${done(i) ? `, ${o.mark ? 'best ' + o.mark(i) : stars[i] + ' of 3 stars'}` : open(i) ? '' : ', locked'}">
+        ${i + 1}${done(i) ? o.mark ? `<small>${o.mark(i)}</small>` : `<span class="gik-stars">${[0, 1, 2].map(k => starSvg(k < stars[i], 12)).join('')}</span>` : open(i) ? '' : pic('lock', 14)}</button>`;
       ui.show(screen, `
         <div class="gik-top" data-hero${o.glow ? ` style="filter:drop-shadow(0 0 24px ${o.glow})"` : ''}>${o.hero ? '' : `<img class="game-hero-art gik-idle" src="icons/games/${o.id}.svg" alt="" width="112" height="112">`}</div>
         <div class="gik-name gik-title">${o.name}</div>
@@ -1197,17 +1216,18 @@
         ${o.more || ''}`);
       const now = screen.querySelector('[data-now]'), next = screen.querySelector('.gik-lv-next'), tiles = [...screen.querySelectorAll('[data-lv]')];
       const look = (i, tapped) => {
-        const l = L[i], can = open(i), best = done(i) && o.best && o.best(i);
+        const l = L[i], can = open(i), best = o.best && o.best(i);
         tiles.forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-pressed', String(k === i)); });
         now.innerHTML = `<div class="gik-lv-now${tapped ? ' gik-swap' : ''}">${o.pic ? pic(o.pic, 72, { i }, o.id + '-lv') : ''}
-            <div class="gik-lv-t"><span class="gik-lbl">${word} ${i + 1} of ${L.length}</span><b>${l.name}</b><p>${l.sub}${best ? ' · best ' + best : ''}</p></div></div>
+            <div class="gik-lv-t"><div class="gik-lbl">${word} ${i + 1} of ${L.length}${best ? `<span>Best ${best}</span>` : ''}</div><b>${l.name}</b><p>${l.sub}</p></div></div>
           <button type="button" class="gik-lv-go ${can ? 'gik-chunk' : 'shut'}">${can ? ui.icon(done(i) ? 'again' : 'play') + (done(i) ? ' Play again' : ' Play') : `${pic('lock', 20)}${o.beat || 'Beat'} ${low} ${i} first`}</button>`;
         now.querySelector('button').onclick = can ? () => o.play(i) : () => { sound.init(); sound.play('pop'); look(upTo, true); };
-        next.innerHTML = i < last ? `Up next: <b>${L[i + 1].name}</b>` : upTo >= 0 ? 'The last one' : more >= 0 ? 'All beaten. Now get every star.' : 'All beaten, every star. Legend.';
+        next.innerHTML = i < last ? `Up next: <b>${L[i + 1].name}</b>` : upTo >= 0 ? 'The last one' : o.mark ? 'All beaten. Now beat your best.' : more >= 0 ? 'All beaten. Now get every star.' : 'All beaten, every star. Legend.';
       };
       tiles.forEach((t, i) => { t.onclick = () => { sound.init(); sound.play(open(i) ? 'pop' : 'clonk', { vol: 0.7 }); look(i, true); }; });
       look(upTo >= 0 ? upTo : more >= 0 ? more : last);
-      if (o.hero) o.hero(screen.querySelector('[data-hero]'));
+      const h = window.innerHeight; // see the short phone styles above
+      if (o.hero && h > 600) o.hero(screen.querySelector('[data-hero]'), h > 840 ? 132 : h > 800 ? 112 : h > 690 ? 86 : 62);
     },
     // Big cartoon words over the game. tone: 'good', 'bad' or nothing for gold. ms = how long (0 = until told).
     // top = how far down (middle unless told), so words mid-play can stay out of the way.

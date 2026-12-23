@@ -6,7 +6,7 @@
 // window.TurdInvaders.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K; // games/kit.js: sounds, cartoon art, effects
 
   // Everything runs in a world 300 wide, scaled to fit the screen. Its height
@@ -42,8 +42,6 @@
   const LIVES = 3;
   const UFO_PTS = [50, 100, 150, 300];
   const PROGRESS_KEY = 'gi.turdinvaders.v1';
-  // Branch previews and localhost open every level for testing
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   const CSS = `
   .ti { position: relative; display: flex; flex-direction: column; height: 100%;
@@ -71,7 +69,6 @@
   .ti-title { font-family: 'Bebas Neue', sans-serif; font-size: min(64px, 15.9vw); line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
   .ti-title.amber { color: #ff9440; }
   .ti-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
-  .ti-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
   .ti-box { width: 100%; box-sizing: border-box; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
   .ti-pieces { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
@@ -79,17 +76,6 @@
   .ti-piece img { flex-shrink: 0; }
   .ti-piece b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 0.7px; line-height: 1.1; }
   .ti-piece span { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--muted, #a08060); line-height: 1.3; display: block; }
-  .ti-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .ti-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .ti-level:disabled { opacity: 0.5; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .ti-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .ti-level-t { flex: 1; min-width: 0; }
-  .ti-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .ti-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .ti-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .ti-play.locked { background: none; border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .ti-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .ti-grid .ti-val { font-size: min(32px, 7.6vw); }
   .ti-btn { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208;
@@ -102,8 +88,6 @@
   @media (max-width: 359px) {
     .ti-hud { gap: 6px; padding: 8px 10px; }
     .ti-val { font-size: 21px; }
-    .ti-level { gap: 8px; padding: 10px; }
-    .ti-play { min-width: 56px; padding: 8px; font-size: 16px; letter-spacing: 1px; }
   }
   @media (prefers-reduced-motion: reduce) { .ti-lives img { transition: none; } }
   `;
@@ -197,6 +181,39 @@
       c.fillStyle = '#A0652F'; c.beginPath(); c.ellipse(x + w / 2, 3, w * 0.17, 1, 0, 0, K.TAU); c.fill();
     }
     K.at(c, 20, 10.6, 12, k => K.art.face(k, 100, 84, 1.7, { mood: 'scared', look: [0, -0.8] }), { bold: 1.5 });
+  }
+  function night(c, L, floor) {
+    c.fillStyle = K.art.shade(c, L.sky, 0, 200); c.fillRect(0, 0, 200, 200);
+    for (const [x, y, r] of [[34, 40, 2.5], [84, 28, 2], [168, 34, 3], [30, 96, 2], [176, 92, 2.5], [128, 60, 2]]) K.art.oval(c, x, y, r, r, '#FFF3B0');
+    if (floor) { c.fillStyle = K.art.shade(c, ['#E8DCC4', '#A9946E'], 166, 190); c.fillRect(0, 166, 200, 34); K.art.line(c, 'M0 166 L200 166', K.OUT, 6); }
+  }
+  // Pictures for the instructions
+  function demo(c, { k }) {
+    const { line, toilet, hand, frame } = K.art;
+    frame(c, () => {
+      night(c, LEVELS[0], true);
+      if (k === 0) {
+        line(c, 'M58 104 L58 88 M78 108 L78 92 M98 104 L98 88', '#FFFFFF', 7, 0.8);
+        K.at(c, 78, 58, 62, wipe, { rot: -0.12 }); K.at(c, 78, 180, 86, x => toilet(x, { mood: 'strain' }), { foot: true, bold: 1.2 });
+        K.at(c, 148, 142, 100, hand, { rot: -0.3, bold: 1.1 });
+      } else if (k === 1) {
+        const d = 'M36 58 L164 58 M54 40 L35 58 L54 76 M146 40 L165 58 L146 76';
+        line(c, d, K.OUT, 23); line(c, d, '#FFE25A', 11);
+        K.at(c, 100, 180, 104, x => toilet(x, { mood: 'happy', look: [0.6, -0.2] }), { foot: true, bold: 1.15 });
+      } else {
+        K.at(c, 100, 42, 40, x => drip(x, 0));
+        c.save(); c.translate(34, 66); c.scale(3.3, 2.3); rolls(c); c.restore();
+        K.at(c, 100, 184, 66, x => toilet(x, { mood: 'glee' }), { foot: true, bold: 1.3 });
+      }
+    });
+  }
+  // The fleet you'll meet on each level
+  function fleetPic(c, { i }) {
+    const L = LEVELS[i], n = L.cols - 2, w = 164 / n, h = Math.min(w, 150 / L.rows.length);
+    K.art.frame(c, () => {
+      night(c, L);
+      L.rows.forEach((k, r) => { for (let q = 0; q < n; q++) K.at(c, 18 + (q + 0.5) * w, 100 + (r - (L.rows.length - 1) / 2) * h, Math.min(w, h * 1.12) * 1.06, x => invader(x, k, { plain: true, frame: (q + r) % 2 }), { bold: 1.7 }); });
+    }, 10);
   }
 
   function play(root, opts) {
@@ -737,30 +754,21 @@
       g.state = 'title';
       el.msg.hidden = true;
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      K.ui.show(el.screen, `
-        <div class="ti-hero"><img class="game-hero-art gik-idle" src="icons/games/turd-invaders.svg" alt="" width="112" height="112"></div>
-        <div class="ti-title gik-title">Turd Invaders</div>
-        <div class="ti-sub">Wipe them out before they land</div>
-        <div class="ti-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="ti-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="ti-level-n gik-num">${i + 1}</div>
-            <div class="ti-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + p.best[i].toLocaleString('en-US') : '') : 'Beat level ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="ti-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="ti-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="ti-box" style="margin-top:8px">
-          <div class="ti-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="ti-instr-text">You're the toilet. Tap anywhere to fire a square of dunny paper (with a little toot). Drag to slide left and right; tap with another finger to fire while you drag.</div>
-          <div class="ti-instr-text">Wipe out the whole fleet before it reaches the floor. Dodge the drips, or hide behind the toilet rolls (your paper goes straight through them, theirs doesn't). Lose all ${LIVES} toilets and you're flushed.</div>
-          <div class="ti-lbl" style="margin:4px 0 8px">The fleet</div>
+      K.ui.title(el.screen, {
+        id: 'turd-invaders', name: 'Turd Invaders', sub: 'Wipe them out before they land', glow: 'rgba(245,200,66,0.45)',
+        how: {
+          draw: demo, key: 'ti-demo', line: ['Wipe out the whole fleet before it lands.', `Lose all ${LIVES} toilets and you're flushed.`],
+          pics: [[{ k: 0 }, 'Tap', 'to fire dunny paper'], [{ k: 1 }, 'Drag', 'to slide left and right'], [{ k: 2 }, 'Hide', 'behind the toilet rolls']],
+        },
+        levels: LEVELS, pic: fleetPic, stars: p.stars, best: i => p.best[i] && p.best[i].toLocaleString('en-US'), play: startLevel,
+        more: `<div class="ti-box">
+          <div class="ti-lbl" style="margin-bottom:8px">The fleet</div>
           <div class="ti-pieces">
             ${INVADERS.map((v, k) => pieceRow(K.pic((c, o) => invader(c, k, o), 44, { mood: v.mood, look: [0.3, 0.5] }, 'ti-inv' + k), v.name + ' · ' + v.pts, v.desc)).join('')}
             ${pieceRow(K.pic(c => saucer(c, 0.3), 44, {}, 'ti-ufo'), 'Golden saucer · ???', 'flies over now and then')}
           </div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+        </div>`,
+      });
       draw();
     }
 

@@ -8,7 +8,7 @@
 // window.GasTrap.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K;
 
   // Add a room by adding a line. clouds = how many, speed = cells a second, target = % to freshen,
@@ -921,10 +921,10 @@
       K.ui.title(el.screen, {
         id: 'gas-trap', name: 'Gas Trap', sub: 'Box in the farts. Freshen the room.', glow: 'rgba(228,80,143,0.4)',
         how: {
-          draw: demo, key: 'gt-demo', line: "Freshen enough floor to clear the room. Lose all your cans and you're gassed out.",
+          draw: demo, key: 'gt-demo', line: ['Freshen enough floor to clear the room.', "Lose all your cans and you're gassed out."],
           pics: [[{ k: 0 }, 'Swipe', 'to spray a wall both ways'], [{ k: 1 }, 'Box them in', 'no cloud, clean floor'], [{ k: 2 }, 'Watch out', "don't let them touch it"]],
         },
-        levels: LEVELS, pic: roomPic, word: 'Room', beat: 'Clear', stars: p.stars, best: i => clock(p.best[i]), play: startLevel,
+        levels: LEVELS, pic: roomPic, word: 'Room', beat: 'Clear', stars: p.stars, best: i => p.best[i] && clock(p.best[i]), play: startLevel,
       });
     }
 

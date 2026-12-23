@@ -6,7 +6,7 @@
 // window.WrapUp.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K; // games/kit.js: sounds, cartoon art, effects
 
   // Add a wrapper by adding a line. pattern is one of PATTERNS, hero and bits are from PICS,

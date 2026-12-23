@@ -6,17 +6,17 @@
 // draws the game into el and returns { destroy() }.
 (function () {
   // The shared sounds, art and effects (games/kit.js). Set when the game opens.
-  const NEED = 1;
+  const NEED = 2;
   let K;
 
   let N = 8; // board size; each level sets it
   const GOLD = 9;
   const PIECES = [
     { name: 'Soft serve', color: '#A0652F', desc: 'a classic' },
-    { name: 'Corn', color: '#F5C842', desc: 'never digested, never will be' },
-    { name: 'Pea', color: '#6CC95B', desc: 'went straight through' },
-    { name: 'Toy brick', color: '#EF5B52', desc: "so that's where it went" },
-    { name: 'Marble', color: '#4FA3F7', desc: 'lost one in 1997' },
+    { name: 'Corn', many: 'corn', color: '#F5C842', desc: 'never digested, never will be' },
+    { name: 'Pea', many: 'peas', color: '#6CC95B', desc: 'went straight through' },
+    { name: 'Toy brick', many: 'toy bricks', color: '#EF5B52', desc: "so that's where it went" },
+    { name: 'Marble', many: 'marbles', color: '#4FA3F7', desc: 'lost one in 1997' },
     { name: 'Gum', color: '#FF8FC0', desc: 'mum did warn you' },
   ];
   // Add a level by adding a line. kinds = how many piece types are in play,
@@ -66,7 +66,6 @@
   .ss-title { font-family: 'Bebas Neue', sans-serif; font-size: 68px; line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
   .ss-title.amber { color: #ff9440; }
   .ss-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
-  .ss-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
   .ss-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
   .ss-pieces { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
@@ -75,17 +74,6 @@
   .ss-stink { filter: drop-shadow(0 0 5px #a6d646) drop-shadow(0 0 3px #a6d646); }
   .ss-piece b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
   .ss-piece span { font-family: 'DM Mono', monospace; font-size: 9.5px; color: var(--muted, #a08060); line-height: 1.3; display: block; }
-  .ss-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .ss-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .ss-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .ss-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .ss-level-t { flex: 1; min-width: 0; }
-  .ss-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .ss-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .ss-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .ss-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .ss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .ss-grid .ss-val { font-size: min(32px, 7.6vw); }
   .ss-btn { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208;
@@ -167,7 +155,56 @@
     K.art.oval(c, 100, 184, 58, 11, 'rgba(20,8,0,0.34)');
     if (k === GOLD) K.art.poo(c, Object.assign({ tone: 'gold' }, o)); else PIECE_ART[k](c, o);
   };
+  // A block of chocolate tiles, n across and n down
+  function chocolate(c, x, y, n, T) {
+    const gap = Math.max(1, T * 0.035);
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) {
+      K.art.box(c, x + k * T + gap, y + r * T + gap, T - gap * 2, T - gap * 2, T * 0.16, (r + k) % 2 ? ['#5E4029', '#4C321E'] : ['#694830', '#563A24']);
+      c.fillStyle = 'rgba(255,226,180,0.14)'; c.fillRect(x + k * T + T * 0.16, y + r * T + gap * 1.6, T * 0.68, Math.max(1, T * 0.035));
+    }
+  }
   const piecePic = (k, px, o) => K.pic(c => { if (k === GOLD) K.art.poo(c, Object.assign({ tone: 'gold' }, o)); else PIECE_ART[k](c, o); }, px, o, 'ss' + k);
+
+  // Pictures for the instructions
+  function demo(c, { k }) {
+    const { line, frame, hand } = K.art, put = (n, x, y, size, o) => K.at(c, x, y, size, drawPiece(n, o), { bold: 1.15 });
+    frame(c, () => {
+      c.fillStyle = '#2C1B0E'; c.fillRect(0, 0, 200, 200);
+      if (k === 0) {
+        chocolate(c, 16, 16, 2, 84);
+        put(1, 58, 62, 78); put(2, 142, 62, 78);
+        const d = 'M56 122 Q90 152 122 124 M58 142 L54 120 L77 119 M99 119 L124 121 L119 143';
+        line(c, d, K.OUT, 21); line(c, d, '#FFE25A', 9);
+        K.at(c, 156, 146, 108, hand, { rot: -0.1, bold: 1.1 });
+      } else if (k === 1) {
+        chocolate(c, 16, 16, 3, 56);
+        [2, 1, 4, 0, 0, 0, 3, 5, 2].forEach((n, i) => { if (n) { c.globalAlpha = 0.45; put(n, 44 + i % 3 * 56, 44 + Math.floor(i / 3) * 56, 48); c.globalAlpha = 1; } });
+        K.art.box(c, 25, 73, 150, 54, 14, 'rgba(255,226,90,0.35)'); c.strokeStyle = K.OUT; c.lineWidth = 13; c.stroke(); c.strokeStyle = '#FFE25A'; c.lineWidth = 6; c.stroke();
+        for (const x of [50, 100, 150]) put(POO, x, 98, 52, { mood: 'glee' });
+      } else {
+        chocolate(c, 16, 16, 2, 84);
+        for (const [grow, col] of [[7, K.OUT], [0, '#DDF56E']]) {
+          c.fillStyle = col; c.beginPath();
+          for (let i = 0; i < 7; i++) { const a = i * K.TAU / 7, x = 74 + Math.cos(a) * 27, y = 78 + Math.sin(a) * 27; c.moveTo(x + 17 + grow, y); c.arc(x, y, 17 + grow, 0, K.TAU); }
+          c.fill();
+        }
+        put(POO, 74, 76, 82, { mood: 'strain' });
+        put(GOLD, 134, 134, 94, { mood: 'cheeky' });
+      }
+    });
+  }
+  // What each level is after, on a board that gets bigger
+  function bowlPic(c, { i }) {
+    const L = LEVELS[i], n = (L.size || 8) - 5, put = (k, x, y, size, o) => K.at(c, x, y, size, drawPiece(k, o), { bold: 1.2 });
+    K.art.frame(c, () => {
+      c.fillStyle = '#2C1B0E'; c.fillRect(0, 0, 200, 200);
+      chocolate(c, 10, 10, n, 180 / n);
+      if (L.collect) put(L.collect[0], 100, 100, 142);
+      else if (i === 0) put(POO, 100, 96, 146, { mood: 'happy' });
+      else if (i === 3) { put(POO, 66, 84, 100, { mood: 'glee' }); put(POO, 130, 116, 108, { mood: 'cheeky' }); }
+      else { put(POO, 70, 84, 116, { mood: 'happy' }); put(POO, 142, 92, 82, { mood: 'glee' }); put(POO, 112, 146, 62, { mood: 'cheeky' }); }
+    }, 10);
+  }
 
   // ── BOARD LOGIC ──
   // Runs of 3+ in rows and columns. Golden poos never match; stinkers match by their piece.
@@ -309,11 +346,7 @@
       c.strokeStyle = 'rgba(255,255,255,0.4)'; c.lineWidth = 1.5; art.box(c, bx - F + 4, by - F + 4, S + F * 2 - 8, S + F * 2 - 8, T * 0.36); c.stroke();
       c.save();
       art.box(c, bx, by, S, S, T * 0.22, '#2C1B0E'); c.clip();
-      const gap = Math.max(1, T * 0.035);
-      for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) {
-        art.box(c, bx + k * T + gap, by + r * T + gap, T - gap * 2, T - gap * 2, T * 0.16, (r + k) % 2 ? ['#5E4029', '#4C321E'] : ['#694830', '#563A24']);
-        c.fillStyle = 'rgba(255,226,180,0.14)'; c.fillRect(bx + k * T + T * 0.16, by + r * T + gap * 1.6, T * 0.68, Math.max(1, T * 0.035));
-      }
+      chocolate(c, bx, by, N, T);
       const sh = c.createLinearGradient(0, by, 0, by + T * 0.5);
       sh.addColorStop(0, 'rgba(20,8,0,0.45)'); sh.addColorStop(1, 'rgba(20,8,0,0)');
       c.fillStyle = sh; c.fillRect(bx, by, S, T * 0.5);
@@ -829,34 +862,27 @@
     function titleScreen() {
       g.state = 'title';
       el.msg.hidden = true;
-      const p = progress();
-      K.ui.show(el.screen, `
-        <div class="ss-hero"><img class="game-hero-art gik-idle" src="icons/games/stool-swap.svg" alt="" width="112" height="112"></div>
-        <div class="ss-title gik-title">Stool Swap</div>
-        <div class="ss-sub">Match 3 weird things found in poo</div>
-        <div class="ss-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="ss-level" data-lv="${i}" ${i > p.unlocked ? 'disabled' : ''}>
-            <div class="ss-level-n gik-num">${i + 1}</div>
-            <div class="ss-level-t"><b>${L.name}</b><span>${i > p.unlocked ? 'Beat level ' + i + ' first' :
-              (L.size || 8) + '×' + (L.size || 8) + ' · ' + L.moves + ' moves · ' + L.score.toLocaleString('en-US') + ' pts' + (L.collect ? ' · ' + L.collect[1] + ' ' + PIECES[L.collect[0]].name.toLowerCase() : '')}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${i > p.unlocked ? `<div class="ss-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>` : `<div class="ss-play gik-chip">Play ${K.ui.icon('play')}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="ss-box" style="margin-top:8px">
-          <div class="ss-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="ss-instr-text">Swipe a piece onto its neighbour to make 3 or more in a row. Hit the level's target before your moves run out.</div>
-          <div class="ss-lbl" style="margin-bottom:8px">What's in the bowl</div>
-          <div class="ss-pieces">
-            ${PIECES.map((pc, k) => pieceRow(k, pc.name, pc.desc)).join('')}
-          </div>
-          <div class="ss-lbl" style="margin:12px 0 8px">Specials</div>
+      const p = progress(), num = n => n.toLocaleString('en-US');
+      const aim = L => `${num(L.score)} points${L.collect ? ` and ${L.collect[1]} ${PIECES[L.collect[0]].many}` : ''} in ${L.moves} moves${L.size ? ` · ${L.size}×${L.size} board` : ''}`;
+      K.ui.title(el.screen, {
+        id: 'stool-swap', name: 'Stool Swap', sub: 'Match 3 weird things found in poo', glow: 'rgba(245,200,66,0.45)',
+        how: {
+          draw: demo, key: 'ss-demo', line: ['Hit the target before your moves run out.'],
+          pics: [[{ k: 0 }, 'Swap', 'two neighbours'], [{ k: 1 }, 'Match 3', 'in a row to flush them'], [{ k: 2 }, 'Go big', 'match 4 or 5 for a special poo']],
+        },
+        levels: LEVELS.map(L => ({ name: L.name, sub: aim(L) })), pic: bowlPic, stars: p.stars, best: i => p.best[i] && num(p.best[i]), play: startLevel,
+        more: `<div class="ss-box">
+          <div class="ss-lbl" style="margin-bottom:8px">Specials</div>
           <div class="ss-pieces">
             ${pieceRow(0, 'Stinker', 'match 4 or an L. Blows up the 3×3 around it', { mood: 'strain' }).replace('class="gik-i"', 'class="gik-i ss-stink"')}
             ${pieceRow(GOLD, 'Golden poo', 'match 5. Swap it to flush every piece of that type', { mood: 'cheeky' })}
           </div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+          <div class="ss-lbl" style="margin:12px 0 8px">What's in the bowl</div>
+          <div class="ss-pieces">
+            ${PIECES.map((pc, k) => pieceRow(k, pc.name, pc.desc)).join('')}
+          </div>
+        </div>`,
+      });
     }
 
     function win() {

@@ -6,7 +6,7 @@
 // draws the game into el and returns { destroy() }.
 (function () {
   // The shared sounds, art and effects (games/kit.js). Set when the game opens.
-  const NEED = 1;
+  const NEED = 2;
   let K;
 
   // # wall, . poo, o golden poo, T U-bend (comes out the other side), P you, B Bleachy,

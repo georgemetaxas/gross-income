@@ -914,7 +914,7 @@
   const gameScripts = {};
   // Sounds, cartoon art and effects shared by every game. ?v= goes up when the games need a newer
   // kit, so a phone never runs a new game with an old kit from its cache.
-  const GAME_KIT = 'games/kit.js?v=1';
+  const GAME_KIT = 'games/kit.js?v=2';
 
   // ── GAME STATS ──
   // Anonymous counts so we can see which games get played: one 'open' row when a

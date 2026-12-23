@@ -7,7 +7,7 @@
 // draws the game into el and returns { destroy() }.
 (function () {
   // The shared sounds, art and effects (games/kit.js). Set when the game opens.
-  const NEED = 1;
+  const NEED = 2;
   let K;
 
   // ── LEVELS ──
@@ -45,11 +45,7 @@
   const G = 9.8;
   const HAND = { x: 0.3, y: 4.4 };
   const BEST_KEY = 'gi.fling.best';
-  // Branch previews unlock every level so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
-
   const bests = () => K.load(BEST_KEY, {});
-  const unlocked = i => preview || i === 0 || (bests()[i - 1] || 0) >= LEVELS[i - 1].target;
   const metres = m => m.toFixed(1) + 'm';
 
   // Each level has its own time of day. Colours go top to bottom.
@@ -87,26 +83,12 @@
   .fb-title { font-family: 'Bebas Neue', sans-serif; font-size: 72px; line-height: 0.95; color: var(--gold, #f5c842); margin-top: 6px; }
   .fb-title.amber { color: #ff9440; }
   .fb-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 16px; }
-  .fb-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
   .fb-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 14px 16px; text-align: left; margin-bottom: 12px; }
-  .fb-lvl { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 0; background: none; border: none;
-    border-top: 1px solid rgba(224,123,0,0.15); color: inherit; text-align: left; cursor: pointer; font: inherit; }
-  .fb-lvl:first-of-type { border-top: none; }
-  .fb-lvl:disabled { cursor: default; opacity: 0.45; }
-  .fb-num { width: 20px; text-align: center; color: var(--gold, #f5c842); font-family: 'Bebas Neue', sans-serif; font-size: 34px; line-height: 1; flex-shrink: 0; }
-  .fb-lvl-text { flex: 1; min-width: 0; }
-  .fb-lvl b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 20px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; color: var(--gold, #f5c842); }
-  .fb-lvl span { display: block; font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.45; margin-top: 2px; color: var(--muted, #a08060); }
-  .fb-lvl-best:empty { display: none; }
-  .fb-lvl-best { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; white-space: nowrap; }
-  .fb-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .fb-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .fb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .fb-grid .fb-val { font-size: min(34px, 8vw); }
   .fb-note { font-size: 14px; opacity: 0.8; margin-top: 12px; }
-  .fb-soon { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); padding-top: 8px; }
+  .fb-soon { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); padding-top: 2px; }
   .fb-btn { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208;
     font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; padding: 14px; cursor: pointer; margin-top: 4px; }
   .fb-btn.ghost { background: transparent; color: var(--gold, #f5c842); border: 1.5px solid rgba(245,200,66,0.6); margin-top: 20px; }
@@ -174,6 +156,40 @@
     ink(c, 'M56 108 L146 108 Q148 134 126 134 Q108 134 103 118 L99 118 Q94 134 76 134 Q54 134 56 108 Z', ['#3A3F5C', '#12141F'], 108, 134, 6);
     line(c, 'M68 115 L62 126 M118 115 L112 126', '#fff', 5, 0.7);
     mouth(c, 101, 146, 44, 14, { wow: 'o', dizzy: 'wobble', scared: 'wobble', glee: 'laugh' }[o && o.mood] || 'grin');
+  }
+  // Pictures for the instructions
+  function demo(c, { k }) {
+    const { ink, line, oval, shade } = K.art, S = SKIES[0], dots = (...a) => a.forEach(([x, y, r]) => oval(c, x, y, r, r, '#FFFFFF', 4));
+    K.art.frame(c, () => {
+      c.fillStyle = shade(c, S.sky, 16, 170); c.fillRect(0, 0, 200, 200);
+      oval(c, 40, 176, 80, 34, S.hill, 5); oval(c, 170, 180, 80, 44, S.hill, 5);
+      c.fillStyle = shade(c, S.grass, 156, 190); c.fillRect(0, 156, 200, 44); line(c, 'M0 156 L200 156', K.OUT, 6);
+      if (k === 0) {
+        dots([126, 72, 6], [145, 57, 7], [166, 46, 8]);
+        K.at(c, 94, 98, 84, x => turd(x, 0, { mood: 'strain' }), { rot: -0.2, bold: 1.2 });
+        K.at(c, 58, 158, 98, K.art.hand, { rot: 0.45, bold: 1.1 });
+      } else if (k === 1) {
+        for (const d of ['M34 138 L74 106', 'M26 112 L62 86', 'M58 150 L92 122']) line(c, d, '#FFFFFF', 9, 0.9);
+        K.at(c, 124, 78, 98, x => turd(x, 0, { mood: 'glee' }), { rot: 0.35, bold: 1.1 });
+      } else {
+        line(c, 'M112 164 L112 38', K.OUT, 17); line(c, 'M112 164 L112 38', '#FFF8EC', 6);
+        ink(c, 'M114 38 Q140 28 174 46 L160 66 L174 88 Q140 74 114 86 Z', K.TONES.leaf, 34, 88, 7);
+        K.at(c, 64, 132, 78, x => turd(x, 0, { mood: 'glee' }), { bold: 1.2 });
+      }
+    });
+  }
+  // Each level's sky, and what you're flinging through it
+  function skyPic(c, { i }) {
+    const { oval, line, shade } = K.art, S = SKIES[i];
+    K.art.frame(c, () => {
+      c.fillStyle = shade(c, S.sky, 10, 160); c.fillRect(0, 0, 200, 200);
+      if (S.night) for (const [x, y, r] of [[42, 44, 3.5], [84, 28, 2.5], [160, 40, 3.5], [128, 60, 2.5], [28, 92, 2.5], [176, 96, 3]]) oval(c, x, y, r, r, '#FFF3B0');
+      oval(c, 30, 176, 80, 40, S.hill, 5); oval(c, 172, 182, 84, 52, S.hill, 5);
+      c.fillStyle = shade(c, S.grass, 158, 192); c.fillRect(0, 158, 200, 42); line(c, 'M0 158 L200 158', K.OUT, 6);
+      if (i === 1) K.at(c, 152, 54, 66, x => pigeon(x, { flap: 0.6 }), { bold: 1.4 });
+      if (i === 2) K.at(c, 154, 58, 72, x => weeCloud(x, { flap: 0.5 }), { bold: 1.4 });
+      K.at(c, i ? 84 : 100, i ? 116 : 104, i ? 116 : 128, x => turd(x, i, {}), { rot: -0.12 });
+    }, 10);
   }
   function pigeon(c, o) {
     const { ink, line, eyes } = K.art;
@@ -889,47 +905,28 @@
     }
 
     // ── SCREENS ──
-    function levelRows() {
-      const b = bests();
-      return LEVELS.map((lv, i) => {
-        const open = unlocked(i), best = b[i] || 0;
-        const sub = open ? `${lv.turd.name}<br>bonus at ${lv.target}m` : `Fling ${LEVELS[i - 1].target}m on level ${i} to unlock`;
-        return `<button type="button" class="fb-lvl" data-lvl="${i}" ${open ? '' : 'disabled'}>
-          <div class="fb-num gik-num">${i + 1}</div>
-          ${K.pic(c => turd(c, i, {}), 38, {}, 'fb-turd' + i)}
-          <div class="fb-lvl-text"><b>${lv.name}</b><span>${sub}</span></div>
-          <div class="fb-lvl-best" style="color:${best >= lv.target ? '#4caf6e' : '#a08060'}">${best ? metres(best) : ''}</div>
-          ${open ? `<div class="fb-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="fb-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-        </button>`;
-      }).join('');
-    }
-
     function titleScreen() {
       g.state = 'title';
       el.msg.hidden = true;
-      K.ui.show(el.screen, `
-        <div class="fb-hero" data-hero></div>
-        <div class="fb-title gik-title">Fling Bonus</div>
-        <div class="fb-sub">Fling a turd for the corner office</div>
-        <div class="fb-box">
-          <div class="fb-lbl" style="margin-bottom:4px">Levels · best fling</div>
-          ${levelRows()}
-          <div class="fb-soon">Coming soon: ${SOON.join(', ')}</div>
-        </div>
-        <div class="fb-box">
-          <div class="fb-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="fb-instr-text" style="margin:0">Pull back anywhere on the screen and let go. Three turds a round, your longest counts.
-          Hit the green flag to get your bonus and unlock the next level.</div>
-        </div>`);
-      // Moe tossing one up and down
-      K.ui.hero(el.screen.querySelector('[data-hero]'), 136, (c, t) => {
-        const p = (t * 1.1) % 1, y = 118 - Math.sin(p * Math.PI) * 74, dip = Math.sin(p * Math.PI) < 0.25 ? 8 : 0;
-        c.save(); c.translate(-18, 0);
-        moe(c, { t, mood: 'happy', look: [0.8, (y - 90) / 60], shut: art.blink(t), hand: [172, 130 + dip] });
-        K.at(c, 176, y - 14, 62, x => turd(x, 0, { mood: p < 0.5 ? 'wow' : 'glee' }), { rot: Math.sin(p * TAU) * 0.3, bold: 1.3 });
-        c.restore();
+      const b = bests();
+      K.ui.title(el.screen, {
+        id: 'fling-bonus', name: 'Fling Bonus', sub: 'Fling a turd for the corner office', glow: 'rgba(245,200,66,0.4)',
+        // Moe tossing one up and down
+        hero: (host, size) => K.ui.hero(host, size, (c, t) => {
+          const p = (t * 1.1) % 1, y = 118 - Math.sin(p * Math.PI) * 74, dip = Math.sin(p * Math.PI) < 0.25 ? 8 : 0;
+          c.save(); c.translate(-18, 0);
+          moe(c, { t, mood: 'happy', look: [0.8, (y - 90) / 60], shut: art.blink(t), hand: [172, 130 + dip] });
+          K.at(c, 176, y - 14, 62, x => turd(x, 0, { mood: p < 0.5 ? 'wow' : 'glee' }), { rot: Math.sin(p * TAU) * 0.3, bold: 1.3 });
+          c.restore();
+        }),
+        how: {
+          draw: demo, key: 'fb-demo', line: ['Three turds a round. Your longest one counts.'],
+          pics: [[{ k: 0 }, 'Pull back', 'anywhere on the screen'], [{ k: 1 }, 'Let go', 'and watch it fly'], [{ k: 2 }, 'Green flag', 'reach it for your bonus']],
+        },
+        levels: LEVELS.map(L => ({ name: L.name, sub: `${L.turd.name} · bonus at ${L.target}m` })), pic: skyPic,
+        stars: LEVELS.map((L, i) => (b[i] || 0) >= L.target ? 3 : 0), mark: i => Math.floor(b[i]) + 'm', best: i => b[i] && metres(b[i]), play: startLevel,
+        more: `<div class="fb-soon">Coming soon: ${SOON.join(', ')}</div>`,
       });
-      el.screen.querySelectorAll('[data-lvl]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lvl); });
     }
 
     function roundOver() {
@@ -942,9 +939,9 @@
       if (record) { b[g.li] = Math.round(g.best * 10) / 10; save(BEST_KEY, b); }
       const bonus = g.best >= g.lv.target;
       const next = LEVELS[g.li + 1];
-      const newUnlock = next && bonus && prev < g.lv.target && !preview;
+      const newUnlock = next && bonus && prev < g.lv.target;
       const paid = '$' + (hourly() * g.playSecs / 3600).toFixed(2);
-      const goNext = next && unlocked(g.li + 1);
+      const goNext = next && (b[g.li] || 0) >= g.lv.target;
       sound.play(bonus ? 'win' : 'lose');
       K.ui.show(el.screen, `
         <div class="fb-hero" data-hero></div>

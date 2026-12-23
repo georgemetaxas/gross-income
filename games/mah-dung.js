@@ -8,32 +8,33 @@
 // window.MahDung.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K;
 
   // Tile faces. Each level uses the first `faces` of these.
   // Heavy on the foods that send you running to the bog, plus cameos from the other
   // games: Turd Snake's menu and U-bend, Moe from Fling Bonus, Dung Run's plunger.
   // draw: only for the ones that aren't in the kit. quip: pops up when you match a pair. snd: the noise it makes.
+  // mood: only the few with a face have one. A whole table of eyes is a bit much.
   const FACES = [
     { id: 'poo', name: 'Poo', mood: 'happy', snd: 'fart', quip: 'The main event.' },
-    { id: 'taco', name: 'Taco', mood: 'cheeky', snd: 'crunch', quip: 'Taco Tuesday. Bog Wednesday.' },
-    { id: 'chilli', name: 'Chilli', mood: 'angry', snd: 'ripper', quip: 'Burns twice.' },
-    { id: 'coffee', name: 'Coffee', mood: 'sleepy', snd: 'glug', quip: "Morning coffee: nature's alarm clock." },
-    { id: 'roll', name: 'Toilet roll', mood: 'smile', snd: 'tear', quip: 'Two-ply. Fancy.' },
-    { id: 'curry', name: 'Curry', mood: 'wow', snd: 'squelch', quip: 'Extra hot vindaloo. Clear your diary.' },
-    { id: 'sauce', name: 'Hot sauce', mood: 'smug', snd: 'squeaker', quip: 'The hot sauce warning label was a suggestion.', draw: sauce },
-    { id: 'corn', name: 'Corn', mood: 'glee', snd: 'pop', quip: 'See you again tomorrow, corn.' },
-    { id: 'pizza', name: 'Pizza', mood: 'happy', snd: 'gulp', quip: 'Servo pizza. Godspeed.' },
-    { id: 'burrito', name: 'Burrito', mood: 'sleepy', snd: 'crunch', quip: 'One burrito, three toilet trips.', draw: burrito },
-    { id: 'plunger', name: 'Plunger', mood: 'happy', snd: 'plunge', quip: 'Always there when you need one.' },
+    { id: 'taco', name: 'Taco', snd: 'crunch', quip: 'Taco Tuesday. Bog Wednesday.' },
+    { id: 'chilli', name: 'Chilli', snd: 'ripper', quip: 'Burns twice.' },
+    { id: 'coffee', name: 'Coffee', snd: 'glug', quip: "Morning coffee: nature's alarm clock." },
+    { id: 'roll', name: 'Toilet roll', snd: 'tear', quip: 'Two-ply. Fancy.' },
+    { id: 'curry', name: 'Curry', snd: 'squelch', quip: 'Extra hot vindaloo. Clear your diary.' },
+    { id: 'sauce', name: 'Hot sauce', snd: 'squeaker', quip: 'The hot sauce warning label was a suggestion.', draw: sauce },
+    { id: 'corn', name: 'Corn', snd: 'pop', quip: 'See you again tomorrow, corn.' },
+    { id: 'pizza', name: 'Pizza', snd: 'gulp', quip: 'Servo pizza. Godspeed.' },
+    { id: 'burrito', name: 'Burrito', snd: 'crunch', quip: 'One burrito, three toilet trips.', draw: burrito },
+    { id: 'plunger', name: 'Plunger', snd: 'plunge', quip: 'Always there when you need one.' },
     { id: 'monkey', name: 'Monkey', mood: 'happy', snd: 'monkey', quip: 'Fling Bonus says hi.', draw: monkey },
-    { id: 'fly', name: 'Fly', snd: 'squeak', quip: 'Lord of the flies.' },
-    { id: 'broccoli', name: 'Broccoli', mood: 'smug', snd: 'crunch', quip: 'Fibre-rich. Very regular.' },
-    { id: 'cheese', name: 'Cheese', mood: 'smile', snd: 'squelch', quip: 'Cheese: the great blocker-upper.', draw: cheese },
-    { id: 'milk', name: 'Milk', mood: 'cheeky', snd: 'glug', quip: 'Lactose intolerant? Brave.', draw: milk },
-    { id: 'bend', name: 'U-bend', mood: 'dizzy', snd: 'drip', quip: 'Straight round the U-bend.', draw: bend },
-    { id: 'beans', name: 'Beans', mood: 'strain', snd: 'toot', quip: 'Beans, beans, good for the heart...' },
+    { id: 'fly', name: 'Fly', mood: 'happy', snd: 'squeak', quip: 'Lord of the flies.' },
+    { id: 'broccoli', name: 'Broccoli', snd: 'crunch', quip: 'Fibre-rich. Very regular.' },
+    { id: 'cheese', name: 'Cheese', snd: 'squelch', quip: 'Cheese: the great blocker-upper.', draw: cheese },
+    { id: 'milk', name: 'Milk', snd: 'glug', quip: 'Lactose intolerant? Brave.', draw: milk },
+    { id: 'bend', name: 'U-bend', snd: 'drip', quip: 'Straight round the U-bend.', draw: bend },
+    { id: 'beans', name: 'Beans', snd: 'toot', quip: 'Beans, beans, good for the heart...' },
   ];
   const FACE = {};
   FACES.forEach(f => { FACE[f.id] = f; });
@@ -73,8 +74,6 @@
   });
   const HINT_SECS = 15;
   const PROGRESS_KEY = 'gi.mahdung.v1';
-  // Branch previews unlock every level so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   const rnd = n => Math.floor(Math.random() * n);
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -149,9 +148,11 @@
     line(c, 'M92 14 L93 36 M107 14 L106 36', '#1F5C36', 4, 0.6);
     ink(c, 'M84 42 L116 42 L116 52 Q118 64 136 76 Q152 88 152 108 L152 168 Q152 190 130 190 L70 190 Q48 190 48 168 L48 108 Q48 88 64 76 Q82 64 84 52 Z', K.TONES.red, 42, 190);
     box(c, 48, 98, 104, 66, 6, ['#FFF8EC', '#EAD9BB'], 6);
+    // A flame, so you know what you're in for: big on the label, or little above a face
     if (!o.plain) face(c, 100, 122, 0.92, Object.assign({ skin: '#E8D5B2' }, o));
-    // A little flame, so you know what you're in for
-    ink(c, 'M100 60 Q116 72 110 84 Q106 92 100 92 Q90 92 89 82 Q89 76 95 72 Q94 78 98 79 Q103 72 100 60 Z', ['#FFE27A', '#F2A92B'], 60, 92, 4);
+    c.save(); if (o.plain) { c.translate(100, 131); c.scale(1.75, 1.75); c.translate(-100, -77); }
+    ink(c, 'M100 60 Q116 72 110 84 Q106 92 100 92 Q90 92 89 82 Q89 76 95 72 Q94 78 98 79 Q103 72 100 60 Z', o.plain ? ['#FF9A3D', '#E5484D'] : ['#FFE27A', '#F2A92B'], 60, 92, o.plain ? 3.2 : 4);
+    c.restore();
     shine(c, 64, 92, 4, 10, 0.6, 0.6); shine(c, 60, 176, 5, 4, 0.5);
   }
   function burrito(c, o) {
@@ -198,7 +199,8 @@
     ink(c, 'M46 156 Q64 144 82 156 T118 156 T154 156 L154 178 Q154 190 142 190 L58 190 Q46 190 46 178 Z', K.TONES.blue, 146, 190, 6);
     // Cow patches
     [[62, 86, 12, 8, 0.3], [142, 92, 9, 12, 0.2], [140, 138, 9, 6, -0.4]].forEach(([x, y, a, b, r]) => oval(c, x, y, a, b, '#4A4458', 0, r));
-    if (!o.plain) face(c, 98, 110, 0.96, Object.assign({ skin: '#DCE8F1' }, o));
+    if (o.plain) [[96, 112, 22, 15, 0.3], [112, 122, 13, 10, -0.2], [70, 134, 8, 6, 0.4]].forEach(([x, y, a, b, r]) => oval(c, x, y, a, b, '#4A4458', 0, r));
+    else face(c, 98, 110, 0.96, Object.assign({ skin: '#DCE8F1' }, o));
     shine(c, 60, 172, 4, 8, 0.6);
   }
   function bend(c, o) {
@@ -210,7 +212,7 @@
     if (!o.plain) face(c, 100, 148, 0.74, Object.assign({ skin: '#5FA9DC', gap: 38 }, o));
     c.save(); c.translate(155, 12); ink(c, 'M0 -10 Q9 2 9 6 A9 9 0 0 1 -9 6 Q-9 2 0 -10 Z', ['#D6F2FF', '#59B7DF'], -10, 15, 4.5); c.restore();
   }
-  const drawFace = (c, id, o) => { const f = FACE[id]; o = Object.assign({ mood: f.mood }, o); if (f.draw) f.draw(c, o); else K.art[id](c, o); };
+  const drawFace = (c, id, o) => { const f = FACE[id]; o = f.mood ? Object.assign({ mood: f.mood }, o) : { plain: true }; if (f.draw) f.draw(c, o); else K.art[id](c, o); };
 
   // One bathroom tile: ivory on top, honey underneath. w × h is the front, d how thick it is.
   function slab(c, w, h, d, o) {
@@ -232,12 +234,33 @@
     c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = lw * 0.7; c.stroke();
     shine(c, w * 0.24, h * 0.09, w * 0.12, h * 0.028, 1, -0.1);
   }
-  // Pictures for the instructions: a free tile, one boxed in, one with a tile on top
-  function demo(c, o) {
-    const one = (x, y, id, m, on) => { c.save(); c.translate(x, y); slab(c, 58, 74, 8, { on }); c.translate(3, 10); c.scale(0.26, 0.26); drawFace(c, id, { mood: m }); c.restore(); };
-    if (o.k === 0) { one(38, 62, 'roll', 'smile'); one(100, 62, 'poo', 'glee', true); }
-    else if (o.k === 1) { one(6, 62, 'roll', 'smile'); one(68, 62, 'poo', 'sad'); one(130, 62, 'roll', 'smile'); }
-    else { one(84, 76, 'poo', 'sad'); one(46, 42, 'roll', 'smile'); }
+  function felt(c, i, r) {
+    const [lite, deep] = LEVELS[i].felt, g = c.createRadialGradient(100, 88, 10, 100, 100, 128);
+    g.addColorStop(0, lite); g.addColorStop(1, deep);
+    K.art.box(c, r, r, 200 - r * 2, 200 - r * 2, 20, null, 0); c.clip(); c.fillStyle = g; c.fillRect(0, 0, 200, 200);
+  }
+  // Pictures for the instructions: a pair, one with a side open, one that's boxed in
+  function demo(c, { k }) {
+    const one = (x, id, mood, on) => { c.save(); c.translate(x, 47); slab(c, 71, 95, 9, { on }); c.translate(0.5, 13); c.scale(0.35, 0.35); drawFace(c, id, { mood }); c.restore(); };
+    c.save(); felt(c, 0, 16);
+    if (k === 0) { one(22, 'taco', '', true); one(103, 'taco', '', true); }
+    else if (k === 1) {
+      one(-30, 'roll'); one(50, 'poo', 'glee', true);
+      K.art.line(c, 'M142 96 L172 96 M159 82 L173 96 L159 110', K.OUT, 20); K.art.line(c, 'M142 96 L172 96 M159 82 L173 96 L159 110', '#8BE39D', 9);
+    } else { one(-19, 'roll'); one(61, 'poo', 'sad'); one(141, 'roll'); }
+    c.restore();
+    K.art.box(c, 16, 16, 168, 168, 20, null, 8);
+  }
+  // Every stack from above
+  function stackPic(c, { i }) {
+    const T = LEVELS[i].tiles, w = Math.max(...T.map(t => t[1])) + 2, h = Math.max(...T.map(t => t[2])) + 2, u = Math.min(146 / w, 118 / h), v = u * 1.24;
+    c.save(); felt(c, i, 10);
+    T.slice().sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]).forEach(([l, x, y]) => {
+      c.save(); c.translate(100 + (x - w / 2) * u - l * 2.5, 97 + (y - h / 2) * v - l * 4);
+      slab(c, u * 2 - 3, v * 2 - 3, 4, { on: l > 0 && l === T[T.length - 1][0] }); c.restore();
+    });
+    c.restore();
+    K.art.box(c, 10, 10, 180, 180, 22, null, 9);
   }
   // What a clogged stack gets sucked down
   function whirl(c) {
@@ -315,22 +338,6 @@
   .md-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .md-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
-  .md-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
-  .md-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 10px; text-align: center; }
-  .md-demo img { width: 100%; max-width: 116px; height: auto; aspect-ratio: 5 / 3; object-fit: cover; margin-bottom: 4px; }
-  .md-demo b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .md-demo span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .md-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .md-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .md-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .md-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .md-level-t { flex: 1; min-width: 0; }
-  .md-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .md-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .md-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .md-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .md-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .md-grid .md-val { font-size: min(32px, 7.6vw); }
   .md-btn { width: 100%; border: none; border-radius: 12px; background: var(--gold, #f5c842); color: #1a1208;
@@ -370,7 +377,7 @@
           <div class="gik-msg" data-msg hidden></div>
         </div>
         <div class="md-bar">
-          <button type="button" class="md-btn2" data-hint>${K.pic('gas', 26, { mood: 'cheeky' })} Hint (+${HINT_SECS}s)</button>
+          <button type="button" class="md-btn2" data-hint>${K.pic('gas', 26, { plain: true })} Hint (+${HINT_SECS}s)</button>
           <button type="button" class="md-btn2" data-undo>${K.pic('plunger', 26, { plain: true })} Undo</button>
         </div>
         <div class="md-screen" data-screen></div>
@@ -477,7 +484,7 @@
       if (spare > 70) {
         const put = (x, y, s, rot, draw) => { c.save(); c.globalAlpha = 0.28; art.oval(c, x + 3, y + s * 0.4, s * 0.42, s * 0.13, '#000'); c.restore(); K.at(c, x, y, s, draw, { rot }); };
         [[34, 0, 0.2], [58, 9, -0.3], [44, -12, 0.1]].forEach(([x, y, rot]) => put(x, h - 44 + y, 34, rot, x2 => art.coin(x2)));
-        put(w - 44, h - 46, 62, 0.16, x => art.roll(x, { mood: 'smug', look: [-0.6, -0.8] }));
+        put(w - 44, h - 46, 62, 0.16, x => art.roll(x, { plain: true }));
       }
       c.restore();
       art.box(c, 6, 6, w - 12, h - 12, 15, null, 2.2);
@@ -500,11 +507,11 @@
       layout();
       paint();
     }
-    // Puts the right expression on a tile. mood = nothing for its usual face.
+    // Puts the right picture on a tile, and the right expression if it has a face. mood = nothing for its usual one.
     function look(t, mood, shut) {
-      const f = FACE[t.face], o = { mood: mood || (g.sel === t ? 'glee' : f.mood) };
-      if (shut) o.shut = 1;
-      const key = t.face + size + o.mood + (shut ? 1 : 0);
+      const f = FACE[t.face], o = f.mood ? { mood: mood || (g.sel === t ? 'glee' : f.mood) } : {};
+      if (f.mood && shut) o.shut = 1;
+      const key = t.face + size + (o.mood || '') + (o.shut || 0);
       if (!size || t.shown === key) return;
       t.shown = key;
       t.el.querySelector('img').src = K.src((c, x) => drawFace(c, t.face, x), size, o, 'md-' + t.face);
@@ -617,13 +624,13 @@
       last = performance.now();
       clearInterval(timer); clearInterval(blinkTimer);
       timer = setInterval(tickClock, 250);
-      if (!still) blinkTimer = setInterval(blink, 420);
+      if (!still) blinkTimer = setInterval(blink, 2600);
       run();
     }
-    // Somebody on the table blinks
+    // Now and then, somebody on the table blinks
     function blink() {
       if (g.state !== 'play' || document.visibilityState !== 'visible') return;
-      const up = g.tiles.filter(t => !t.gone && t !== g.sel), t = up[rnd(up.length)];
+      const up = g.tiles.filter(t => !t.gone && t !== g.sel && FACE[t.face].mood), t = up[rnd(up.length)];
       if (!t) return;
       look(t, null, true);
       setTimeout(() => { if (alive && t.el) look(t); }, 130);
@@ -716,7 +723,7 @@
       endTimer = setTimeout(() => {
         if (!alive) return;
         K.ui.flash(el.msg, 'Clogged!', 'bad', 1500, '26%');
-        toast('No pairs left. Time for a flush and a shuffle.', 2300, K.pic('plunger', 30, { mood: 'glee' }));
+        toast('No pairs left. Time for a flush and a shuffle.', 2300, K.pic('plunger', 30, { plain: true }));
         sound.play('flush');
         if (!still) {
           el.board.insertAdjacentHTML('beforeend', K.pic(whirl, Math.round(Math.min(el.board.clientWidth, el.board.clientHeight) * 0.62), {}, 'md-whirl').replace('gik-i', 'md-whirl'));
@@ -804,27 +811,14 @@
       clearInterval(timer); clearInterval(blinkTimer);
       clearTimeout(endTimer);
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      const pic = (k, name, desc) => `<div>${K.pic(demo, 116, { k }, 'md-demo')}<b style="color:${k ? '#ff9440' : '#8be39d'}">${name}</b><span>${desc}</span></div>`;
-      K.ui.show(el.screen, `
-        <div class="md-hero"><img class="game-hero-art gik-idle" src="icons/games/mah-dung.svg" alt="" width="112" height="112"></div>
-        <div class="md-title gik-title">Mah-Dung</div>
-        <div class="md-sub">Match the tiles, clear the bog</div>
-        <div class="md-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="md-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="md-level-n gik-num">${i + 1}</div>
-            <div class="md-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + clock(p.best[i]) : '') : 'Clear level ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="md-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="md-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="md-box" style="margin-top:8px">
-          <div class="md-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="md-instr-text">Tap two matching tiles to clear them. Clear the whole stack to win. You can only take a tile that's free:</div>
-          <div class="md-demo">${pic(0, 'Free', 'one side open')}${pic(1, 'Stuck', 'boxed in')}${pic(2, 'Stuck', 'one on top')}</div>
-          <div class="md-instr-text">Every stack can be cleared. Hint shows a pair but adds ${HINT_SECS} seconds. No pairs left? The stack gets shuffled for you.</div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+      K.ui.title(el.screen, {
+        id: 'mah-dung', name: 'Mah-Dung', sub: 'Match the tiles, clear the bog', glow: 'rgba(245,200,66,0.45)',
+        how: {
+          draw: demo, key: 'md-demo', line: ['Clear the whole stack to win.', 'It can always be done.'],
+          pics: [[{ k: 0 }, 'Match', 'tap two the same'], [{ k: 1 }, 'Free', 'one side open'], [{ k: 2 }, 'Stuck', 'boxed in or covered']],
+        },
+        levels: LEVELS, pic: stackPic, beat: 'Clear', stars: p.stars, best: i => p.best[i] && clock(p.best[i]), play: startLevel,
+      });
     }
 
     function win() {

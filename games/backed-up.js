@@ -7,7 +7,7 @@
 // window.BackedUp.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K;
 
   // Add a job by adding a line. head = seconds before the flush, tile = seconds the sludge
@@ -54,8 +54,6 @@
     "You're wearing most of it.",
     "I'd open a window. All of them.",
   ];
-  // Branch previews unlock every job so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   // ── ART ──
   // Drawn in the arcade's 200 × 200 cartoon box
@@ -161,7 +159,7 @@
     },
     cans(c) { for (const [x, y, k] of [[52, 126, 0], [104, 126, 1], [150, 126, 2], [78, 66, 2], [128, 66, 0]]) { K.art.box(c, x - 21, y, 42, 60, 8, [K.TONES.gold, K.TONES.leaf, K.TONES.red][k], 7); K.art.oval(c, x, y + 3, 19, 6, '#E8EEF2', 5); K.art.box(c, x - 18, y + 22, 36, 17, 2, '#FFF8EC', 4); } },
     pizza(c) { c.save(); c.translate(0, 14); K.art.pizza(c, { plain: 1 }); c.restore(); },
-    roll(c) { K.art.roll(c, { mood: 'smile', shut: 0 }); },
+    roll(c) { K.art.roll(c, { plain: true }); },
     tree(c) {
       K.art.ink(c, 'M78 60 L66 192 L136 192 L122 60 Z', K.TONES.wood, 60, 192, 8); K.art.puffs(c, [[42, 30, 44], [158, 30, 42], [64, -28, 46], [138, -30, 44], [100, -58, 40], [100, 16, 56]], K.TONES.leaf, -96, 74, 8);
       for (const [x, y] of [[56, -14], [120, -44], [146, 24], [84, 28]]) K.art.oval(c, x, y, 10, 10, K.TONES.red, 5);
@@ -179,8 +177,8 @@
     },
     keg(c) { const { box, line, shine } = K.art; box(c, 34, 60, 132, 126, 22, K.TONES.steel, 8); line(c, 'M36 96 L164 96 M36 150 L164 150', OUT, 7); box(c, 62, 106, 76, 34, 6, K.TONES.gold, 6); box(c, 70, 38, 60, 26, 8, K.TONES.steel, 8); shine(c, 56, 124, 6, 34, 0.7); },
     footy(c) { const { box, line, shine } = K.art; box(c, 40, 142, 120, 18, 6, K.TONES.wood, 7); line(c, 'M58 162 L50 188 M142 162 L150 188', OUT, 17); line(c, 'M58 162 L50 188 M142 162 L150 188', '#C48A4C', 7); c.save(); c.translate(100, 100); c.rotate(-0.35); K.art.oval(c, 0, 0, 64, 40, ['#F0705C', '#A82A22'], 8); line(c, 'M-34 -14 Q0 -28 34 -14', '#fff', 6); line(c, 'M-18 -28 L-14 -12 M0 -31 L0 -15 M18 -28 L14 -12', '#fff', 5); shine(c, -30, -4, 5, 11, 0.5, 0.6); c.restore(); },
-    curry(c) { K.art.curry(c, {}); },
-    chilli(c) { K.art.chilli(c, {}); },
+    curry(c) { K.art.curry(c, { plain: true }); },
+    chilli(c) { K.art.chilli(c, { plain: true }); },
   };
   // Buried either side of the pipes, where there's room
   const BURIED = [
@@ -198,6 +196,20 @@
     if (o.k === 0) { pipe('M100 0 Q100 100 200 100'); c.restore(); line(c, 'M42 142 A64 64 0 0 1 58 48', OUT, 21); line(c, 'M42 142 A64 64 0 0 1 58 48', '#FFE25A', 10); K.art.ink(c, 'M44 26 L84 42 L52 72 Z', '#FFE25A', 0, 0, 7); return; }
     if (o.k === 1) { pipe('M100 -10 L100 210', 0, 1); c.restore(); K.at(c, 100, 112, 106, x => sludgy(x, { mood: 'glee' }), { bold: 1.1 }); return; }
     pipe('M100 -10 L100 92'); c.restore(); splat(c, 100, 122, 46, MUCK, 3, 8); face(c, 100, 112, 0.9, { mood: 'wow' });
+  }
+  // Each job in miniature: the room, the dunny, and what's under the floor
+  function jobPic(c, { i }) {
+    const L = LEVELS[i], S = SITES[i], { line, shade } = K.art;
+    const pipe = (d, seized) => { line(c, d, OUT, 38); line(c, d, seized ? '#7DA58C' : '#DE8F4A', 24); line(c, d, seized ? '#B5D2BE' : '#FBC892', 7); };
+    K.art.frame(c, () => {
+      c.fillStyle = shade(c, [S.a, S.b], 10, 112); c.fillRect(0, 0, 200, 114);
+      c.fillStyle = shade(c, S.soil, 118, 192); c.fillRect(0, 112, 200, 88);
+      K.at(c, 40, 113, 74, PROPS[S.left], { foot: true, bold: 1.3 }); K.at(c, 162, 113, 74, PROPS[S.right], { foot: true, bold: 1.3 });
+      c.fillStyle = shade(c, S.slab, 108, 122); c.fillRect(0, 108, 200, 14); line(c, 'M0 108 L200 108 M0 122 L200 122', OUT, 5);
+      pipe('M100 118 L100 150'); pipe('M100 146 Q100 166 128 166 L210 166', L.rusty > 0);
+      if (L.roots) K.at(c, 44, 160, 66, roots, { bold: 1.3 });
+      K.at(c, 100, 115, 92, x => K.art.toilet(x, { plain: true }), { foot: true, bold: 1.2 });
+    }, 10);
   }
 
   const CSS = `
@@ -247,22 +259,6 @@
   .bu-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .bu-box { width: 100%; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
-  .bu-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
-  .bu-demo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 10px; text-align: center; }
-  .bu-demo img { width: 100%; max-width: 84px; height: auto; margin-bottom: 3px; }
-  .bu-demo b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 17px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .bu-demo span { font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1.3; color: var(--muted, #a08060); display: block; }
-  .bu-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .bu-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .bu-level:disabled { opacity: 0.4; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .bu-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .bu-level-t { flex: 1; min-width: 0; }
-  .bu-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .bu-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .bu-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .bu-play.locked { background: none; color: var(--muted, #a08060); border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .bu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .bu-grid .bu-val { font-size: min(32px, 7.6vw); }
   /* A paper invoice, torn off the roll */
@@ -1013,28 +1009,18 @@
       clearMess();
       if (frame) { cancelAnimationFrame(frame); frame = null; }
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      const pic = (k, name, desc) => `<div>${K.pic(demo, 84, { k }, 'bu-demo')}<b>${name}</b><span>${desc}</span></div>`;
-      K.ui.show(el.screen, `
-        <div class="bu-hero" data-hero><div class="bu-hero-say">She'll be right!</div></div>
-        <div class="bu-title gik-title">Backed Up</div>
-        <div class="bu-sub">Twist the pipes before she blows</div>
-        <div class="bu-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="bu-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="bu-level-n gik-num">${i + 1}</div>
-            <div class="bu-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + clock(p.best[i]) : '') : 'Finish job ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="bu-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="bu-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="bu-box" style="margin-top:8px">
-          <div class="bu-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="bu-demo">${pic(0, 'Tap', 'to twist a pipe')}${pic(1, 'Join up', 'dunny to drain')}${pic(2, 'No gaps', 'or it goes everywhere')}</div>
-          <div class="bu-instr-text">When the pressure bar fills, she flushes and the sludge starts moving. Keep twisting ahead of it. Pipes with sludge in them are stuck.</div>
-          <div class="bu-instr-text">All connected? Hit Flush it to send it through fast for more stars.</div>
-        </div>`);
-      K.ui.hero(el.screen.querySelector('[data-hero]'), 138, (c, t) => { const w = t % 5; dazza(c, { look: [Math.sin(t * 0.9) * 0.6, 0.1], shut: art.blink(t, 0.5), up: 0.3 + Math.sin(t * 2.4) * 0.22 + (w > 4 ? Math.sin((w - 4) * 25) * 0.4 : 0), wave: 0.25 + Math.sin(t * 2.4 + 1) * 0.15, talk: t < 1.6 ? Math.abs(Math.sin(t * 14)) : 0 }); });
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+      K.ui.title(el.screen, {
+        name: 'Backed Up', sub: 'Twist the pipes before she blows', glow: 'rgba(245,200,66,0.4)',
+        hero(host, size) {
+          host.innerHTML = '<div class="bu-hero-say">She\'ll be right!</div>';
+          K.ui.hero(host, size, (c, t) => { const w = t % 5; dazza(c, { look: [Math.sin(t * 0.9) * 0.6, 0.1], shut: art.blink(t, 0.5), up: 0.3 + Math.sin(t * 2.4) * 0.22 + (w > 4 ? Math.sin((w - 4) * 25) * 0.4 : 0), wave: 0.25 + Math.sin(t * 2.4 + 1) * 0.15, talk: t < 1.6 ? Math.abs(Math.sin(t * 14)) : 0 }); });
+        },
+        how: {
+          draw: demo, key: 'bu-demo', line: ['Get it done before the pressure bar fills.', 'All joined up? Hit Flush it for more stars.'],
+          pics: [[{ k: 0 }, 'Tap', 'to twist a pipe'], [{ k: 1 }, 'Join up', 'dunny to drain'], [{ k: 2 }, 'No gaps', 'or it goes<br>everywhere']],
+        },
+        levels: LEVELS, id: 'backed-up', pic: jobPic, word: 'Job', beat: 'Finish', stars: p.stars, best: i => p.best[i] && clock(p.best[i]), play: startLevel,
+      });
     }
 
     function win() {

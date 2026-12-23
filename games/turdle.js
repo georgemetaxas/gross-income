@@ -6,7 +6,7 @@
 // window.Turdle.mount(el, { hourly: () => number, onExit: () => void })
 // draws the game into el and returns { destroy() }.
 (function () {
-  const NEED = 1; // the kit version this game was written for
+  const NEED = 2; // the kit version this game was written for
   let K; // games/kit.js: sounds, cartoon art, effects
 
   // Every word gets a one-liner, shown when it's found and on the win screen.
@@ -62,8 +62,6 @@
     { art: 'poo', head: 'Sport', text: 'Dunny Derby called off. Log jam.' },
   ];
   const PROGRESS_KEY = 'gi.turdle.v1';
-  // Branch previews unlock every level so they can all be tested
-  const preview = /\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
 
   const rnd = n => Math.floor(Math.random() * n);
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -165,18 +163,6 @@
   .td-sub { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.85; margin: 8px 0 14px; }
   .td-box { width: 100%; box-sizing: border-box; background: var(--surface, #231a0a); border: 1px solid rgba(224,123,0,0.25); border-radius: 20px;
     padding: 12px 14px; text-align: left; margin-bottom: 12px; }
-  .td-instr-text { font-size: 14px; line-height: 1.5; margin: 0 0 4px; }
-  .td-levels { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-bottom: 4px; }
-  .td-level { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
-    background: var(--surface, #231a0a); border: 1.5px solid rgba(245,200,66,0.45); border-radius: 16px; padding: 10px 14px; color: inherit; }
-  .td-level:disabled { opacity: 0.5; cursor: default; border-color: rgba(224,123,0,0.25); }
-  .td-level-n { font-family: 'Bebas Neue', sans-serif; font-size: 34px; color: var(--gold, #f5c842); width: 26px; text-align: center; }
-  .td-level-t { flex: 1; min-width: 0; }
-  .td-level-t b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 21px; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
-  .td-level-t span { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted, #a08060); }
-  .td-play { flex-shrink: 0; min-width: 64px; text-align: center; background: var(--gold, #f5c842); color: #1a1208; border-radius: 10px;
-    padding: 8px 12px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
-  .td-play.locked { background: none; border: 1px solid rgba(224,123,0,0.35); padding: 6px 12px; }
   .td-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .td-grid .td-val { font-size: min(32px, 7.6vw); }
   .td-learned { display: flex; flex-direction: column; gap: 6px; }
@@ -221,6 +207,46 @@
     for (let i = 1; i < pts.length - 1; i++) p.quadraticCurveTo(...pts[i], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
     return { p, len: all * 1.25 };
   }
+
+  // ── PICTURES FOR THE TITLE SCREEN ──
+  // A scrap of the page. rings = words already found, as [row, col, end row, end col, ink]
+  function scrap(c, gap, rows, rings) {
+    const cell = (200 - gap * 2) / rows[0].length, at = (r, k) => [gap + (k + 0.5) * cell, gap + (r + 0.5) * cell];
+    c.fillStyle = K.art.shade(c, ['#FFFAEE', '#EADDC2'], 0, 200); c.fillRect(0, 0, 200, 200);
+    c.lineCap = c.lineJoin = 'round';
+    rings.forEach(([r0, c0, r1, c1, ink], i) => {
+      const [fill, pen] = INKS[ink == null ? i : ink], [x0, y0] = at(r0, c0), [x1, y1] = at(r1, c1);
+      c.save(); c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.85; c.strokeStyle = fill; c.lineWidth = cell * 0.78;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1 + 0.01, y1); c.stroke(); c.restore();
+      c.strokeStyle = pen; c.lineWidth = Math.max(5, cell * 0.12); c.stroke(penLoop(x0, y0, x1, y1, cell * 0.43).p);
+    });
+    c.fillStyle = '#2A1D0C'; c.font = `${cell * 0.82}px 'Bebas Neue', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    rows.forEach((row, r) => [...row].forEach((ch, k) => { const [x, y] = at(r, k); c.fillText(ch, x, y + cell * 0.06); }));
+    return at;
+  }
+  function demo(c, { k }) {
+    const { frame, hand, fly } = K.art;
+    frame(c, () => {
+      if (k === 0) {
+        const [x, y] = scrap(c, 16, ['EKTS', 'PLOP', 'AWIU', 'NDRE'], [[1, 0, 1, 3]])(1, 3);
+        K.at(c, x + 4, y + 66, 116, hand, { rot: -0.12, bold: 1.1 });
+      } else if (k === 1) {
+        const at = scrap(c, 16, ['TIW', 'BOG', 'EAS'], [[1, 0, 1, 0], [1, 2, 1, 2, 0]]), [x, y] = at(1, 2);
+        K.at(c, x + 4, y + 68, 116, hand, { rot: -0.12, bold: 1.1 });
+      } else {
+        const [x, y] = scrap(c, 16, ['HTK', 'NFO', 'EAS'], [])(1, 1);
+        c.strokeStyle = '#4CAF6E'; c.lineWidth = 9; c.beginPath(); c.arc(x, y, 31, 0, K.TAU); c.stroke();
+        K.at(c, x + 36, y - 38, 92, z => fly(z, {}), { rot: 0.2 });
+      }
+    });
+  }
+  // Which way the words run on each level
+  const PAGES = [
+    [['PLOPS', 'EANKT', 'IWEMU', 'OHFAR', 'BOGSD'], [[0, 0, 0, 3], [1, 4, 4, 4], [4, 0, 4, 2]]],
+    [['FOEKT', 'ILDAN', 'PRUMO', 'BQWSE', 'STIGH'], [[0, 0, 4, 4], [4, 0, 0, 4]]],
+    [['AMENE', 'DPIST', 'ROORK', 'UWAOB', 'TFGIP'], [[0, 4, 0, 0], [4, 0, 1, 0], [4, 4, 1, 1], [4, 1, 1, 4]]],
+  ];
+  function pagePic(c, { i }) { K.art.frame(c, () => scrap(c, 14, ...PAGES[i]), 10); }
 
   function play(root, opts) {
     injectCss();
@@ -749,26 +775,14 @@
       g.state = 'title';
       clearInterval(timer); clearTimeout(endTimer);
       const p = progress();
-      const open = i => preview || i <= p.unlocked;
-      K.ui.show(el.screen, `
-        <div class="td-hero"><img class="game-hero-art gik-idle" src="icons/games/turdle.svg" alt="" width="112" height="112"></div>
-        <div class="td-title gik-title">Turdle</div>
-        <div class="td-sub">The Daily Dump word search</div>
-        <div class="td-levels">
-          ${LEVELS.map((L, i) => `<button type="button" class="td-level" data-lv="${i}" ${open(i) ? '' : 'disabled'}>
-            <div class="td-level-n gik-num">${i + 1}</div>
-            <div class="td-level-t"><b>${L.name}</b><span>${open(i) ? L.sub + (p.best[i] ? ' · best ' + clock(p.best[i]) : '') : 'Finish level ' + i + ' first'}</span></div>
-            ${p.stars[i] ? K.ui.stars(p.stars[i]) : ''}
-            ${open(i) ? `<div class="td-play gik-chip">Play ${K.ui.icon('play')}</div>` : `<div class="td-play locked" aria-label="Locked">${K.pic('lock', 20)}</div>`}
-          </button>`).join('')}
-        </div>
-        <div class="td-box" style="margin-top:8px">
-          <div class="td-lbl" style="margin-bottom:6px">Instructions</div>
-          <div class="td-instr-text">Drag across the letters to circle a word, or tap its first letter then its last. Find every word on the list to wipe the page clean.</div>
-          <div class="td-instr-text">Level 1 words run across and down. Level 2 adds diagonals. Level 3 goes every which way, even backwards.</div>
-          <div class="td-instr-text">Stuck? Send a fly ${K.pic('fly', 22, { plain: true })} to sniff out a hint, but it adds ${HINT_SECS} seconds. Finish under par for 3 stars.</div>
-        </div>`);
-      el.screen.querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => startLevel(+b.dataset.lv); });
+      K.ui.title(el.screen, {
+        id: 'turdle', name: 'Turdle', sub: 'The Daily Dump word search', glow: 'rgba(245,200,66,0.45)',
+        how: {
+          draw: demo, key: 'td-demo', line: ['Find every word on the list.', 'Be quick for 3 stars.'],
+          pics: [[{ k: 0 }, 'Drag', 'across a word'], [{ k: 1 }, 'Or tap', 'first letter, then last'], [{ k: 2 }, 'Stuck?', `a fly finds one, +${HINT_SECS}s`]],
+        },
+        levels: LEVELS, pic: pagePic, beat: 'Finish', stars: p.stars, best: i => p.best[i] && clock(p.best[i]), play: startLevel,
+      });
     }
 
     function win() {
