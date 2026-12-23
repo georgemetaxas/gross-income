@@ -409,15 +409,13 @@
       const r = el.stage.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const ts = g.tiles;
-      const maxX = Math.max(...ts.map(t => t.x)) + 2, maxY = Math.max(...ts.map(t => t.y)) + 2;
-      const maxL = Math.max(...ts.map(t => t.l));
       const ASPECT = 1.25, DEPTH = 0.12; // tile height / width, layer shift / width
-      // Board width = maxX/2 tiles + layer shifts; height likewise
-      const byW = (r.width - EDGE * 2) / (maxX / 2 + maxL * DEPTH + DEPTH);
-      const byH = (r.height - EDGE * 2) / ((maxY / 2) * ASPECT + maxL * DEPTH + DEPTH);
-      tw = Math.floor(Math.min(byW, byH, 84)); th = Math.round(tw * ASPECT);
+      // Where the stack starts and ends, measured edge to edge. Each layer sits a bit further up and left than the one under it.
+      const reach = (k, long, d) => [Math.min(...ts.map(t => t[k] / 2 * long - t.l * d)), Math.max(...ts.map(t => (t[k] / 2 + 1) * long - t.l * d)) + d];
+      const span = (k, long) => { const [a, b] = reach(k, long, DEPTH); return b - a; };
+      tw = Math.floor(Math.min((r.width - EDGE * 2) / span('x', 1), (r.height - EDGE * 2) / span('y', ASPECT), 84)); th = Math.round(tw * ASPECT);
       const d = Math.max(3, Math.round(tw * DEPTH));
-      const bw = (maxX / 2) * tw + maxL * d + d, bh = (maxY / 2) * th + maxL * d + d;
+      const [x0, x1] = reach('x', tw, d), [y0, y1] = reach('y', th, d), bw = x1 - x0, bh = y1 - y0;
       dpr = Math.min(3, window.devicePixelRatio || 1);
       fx.unit = tw * 0.46;
       size = Math.round(tw * 0.88);
@@ -426,7 +424,7 @@
       el.board.style.marginTop = Math.max(0, Math.min(40, r.height - bh - EDGE * 2)) + 'px';
       sprites(d);
       ts.forEach(t => {
-        t.px = t.x / 2 * tw + (maxL - t.l) * d; t.py = t.y / 2 * th + (maxL - t.l) * d;
+        t.px = t.x / 2 * tw - t.l * d - x0; t.py = t.y / 2 * th - t.l * d - y0;
         const b = t.el;
         if (!b) return;
         b.style.left = t.px + 'px'; b.style.top = t.py + 'px';
